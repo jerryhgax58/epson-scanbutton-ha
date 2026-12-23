@@ -1,5 +1,5 @@
 name: DS-560 Scan to NAS
-version: "0.3.7"
+version: "0.4.0"
 slug: ds560_scan_to_nas
 description: Press the button on an Epson DS-560 and get a searchable PDF on your NAS
 url: https://github.com/jerryhgax58/epson-scanbutton-ha
@@ -7,6 +7,7 @@ arch:
   - aarch64
   - amd64
 homeassistant_api: true
+hassio_api: true
 map:
   - type: share
     read_only: false
@@ -15,37 +16,43 @@ backup_exclude:
   - "*/outbox/*"
   - "*/originals/*"
 options:
-  scanner_host: null
-  output_dir: null
+  scanner_host: auto
+  output_dir: auto
   test_mode: false
-  resolution: "300"
+  scan_quality: 300 dpi - 一般文件（建議）Documents (recommended)
   scan_color: color
   duplex: true
   detect_stuck_pages: true
   ocr: true
   ocr_languages:
+    - 繁體中文
+    - 简体中文
     - English
+  more_ocr_languages: []
   deskew: true
   rotate_pages: true
   skip_blank_pages: true
   blank_threshold: 0.02
-  keep_originals_days: 30
+  keep_originals_days: 180
+  notify_service: "off"
   log_language: auto
 schema:
   scanner_host: str
   output_dir: str
   test_mode: bool
-  resolution: list(300|600)
+  scan_quality: list(200 dpi - 收據、一般存檔，檔案較小 Receipts, small files|300 dpi - 一般文件（建議）Documents (recommended)|400 dpi - 細字、圖則 Small print, drawings|600 dpi - 相片、需要放大的文件 Photos, enlargements)
   scan_color: list(color|gray|black_white)
   duplex: bool
   detect_stuck_pages: bool
   ocr: bool
   ocr_languages:
-    - list(English|繁體中文|简体中文|日本語|한국어|Deutsch|Français|Español|Italiano|Português|Nederlands)
+    - list(繁體中文|简体中文|English|日本語|한국어)
+  more_ocr_languages:
+    - list(Deutsch|Français|Español|Italiano|Português|Nederlands)?
   deskew: bool
   rotate_pages: bool
   skip_blank_pages: bool
   blank_threshold: float(0,5)
   keep_originals_days: int(1,365)
-  notify_service: match(^[a-z0-9_]+$)?
+  notify_service: match(^[a-z0-9_]+$)
   log_language: list(auto|English|繁體中文)

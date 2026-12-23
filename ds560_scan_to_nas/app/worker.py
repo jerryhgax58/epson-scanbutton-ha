@@ -21,6 +21,7 @@ from pathlib import Path
 import pikepdf
 from PIL import Image
 
+from finder import find_storage, storage_path
 from i18n import t
 
 log = logging.getLogger("worker")
@@ -62,6 +63,27 @@ def drop_blank_pages(src: Path, dst: Path, limit: float) -> tuple[int, int]:
         return len(values) - len(blank), len(blank)
 
 
+def shrink_images(path: Path, dpi: int, scanned_dpi: int) -> None:
+    """Lower the resolution of the page images. Runs after OCR, so OCR sees every detail."""
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        for page in pdf.pages:
+            for name, raw in list(page.images.items()):
+                im = pikepdf.PdfImage(raw).as_pil_image()
+                size = [round(n * dpi / scanned_dpi) for n in im.size]
+                im = im.convert("RGB" if im.mode not in ("L", "1") else "L")
+                buf = io.BytesIO()
+                im.resize(size, Image.LANCZOS).save(buf, "JPEG", quality=85, dpi=(dpi, dpi))
+                new = pikepdf.Stream(pdf, buf.getvalue())
+                new.Type, new.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+                new.Width, new.Height = size
+                new.BitsPerComponent = 8
+                new.ColorSpace = (pikepdf.Name.DeviceGray if im.mode == "L"
+                                  else pikepdf.Name.DeviceRGB)
+                new.Filter = pikepdf.Name.DCTDecode
+                page.Resources.XObject[name] = new
+        pdf.save(path)
+
+
 def run_ocr(src: Path, dst: Path, opt: dict) -> None:
     cmd = ["nice", "-n", "15", "ocrmypdf", "--quiet", "--jobs", "1", "--output-type", "pdf",
            "--optimize", "1", "--tesseract-timeout", "180", "-l", opt["ocr_language"]]
@@ -92,9 +114,21 @@ class Worker:
         shutil.rmtree(self.tmp, ignore_errors=True)
         for d in (self.inbox, self.outbox, self.originals, self.tmp):
             d.mkdir(parents=True, exist_ok=True)
-        self.target = Path(opt["output_dir"])
         self.late_reported = False
         self.last_problem = ""
+
+    @property
+    def target(self) -> Path:
+        """Chosen folder, or the only NAS storage. Looked up each time, as the NAS may come later."""
+        chosen = storage_path(self.opt["output_dir"])
+        if chosen:
+            return chosen
+        found = find_storage()
+        if len(found) == 1:
+            return found[0]
+        if not found:
+            raise OSError(t("no_storage"))
+        raise OSError(t("many_storages", ", ".join(f.name for f in found)))
 
     def process(self, raw: Path) -> None:
         started = time.monotonic()
@@ -113,6 +147,8 @@ class Worker:
                 run_ocr(step, out, self.opt)
             else:
                 step.replace(out)
+            if self.opt["dpi"] != self.opt["scan_dpi"]:
+                shrink_images(out, self.opt["dpi"], self.opt["scan_dpi"])
             log.info(t("processed", raw.name, kept, removed, time.monotonic() - started))
         except Exception as exc:  # keep the scan even if OCR fails
             log.exception(t("failed", raw.name))
@@ -121,16 +157,16 @@ class Worker:
         out.replace(self.outbox / raw.name)
         raw.replace(self.originals / raw.name)
 
-    def deliver(self, pdf: Path) -> None:
-        name = self.target / pdf.name
+    def deliver(self, pdf: Path, target: Path) -> None:
+        name = target / pdf.name
         n = 1
         while name.exists():
             if filecmp.cmp(pdf, name, shallow=False):  # delivered before a restart
                 pdf.unlink()
                 return
             n += 1
-            name = self.target / f"{pdf.stem}_{n}.pdf"
-        part = self.target / f".{name.name}.part"
+            name = target / f"{pdf.stem}_{n}.pdf"
+        part = target / f".{name.name}.part"
         try:
             shutil.copyfile(pdf, part)
             if not filecmp.cmp(pdf, part, shallow=False):
@@ -151,9 +187,10 @@ class Worker:
             self.late_reported, self.last_problem = False, ""
             return
         try:
-            check_target(self.target)
+            target = self.target
+            check_target(target)
             for pdf in waiting:
-                self.deliver(pdf)
+                self.deliver(pdf, target)
         except OSError as exc:
             if str(exc) != self.last_problem:
                 self.last_problem = str(exc)

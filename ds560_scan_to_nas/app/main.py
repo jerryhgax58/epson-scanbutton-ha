@@ -12,11 +12,14 @@ import time
 import urllib.request
 from pathlib import Path
 
+from finder import AUTO, find_scanners, home_networks, is_scanner
 from i18n import level, set_language, t, translate
 from worker import Worker, check_target
 
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
-API = "http://supervisor/core/api"
+SUPERVISOR = "http://supervisor"
+API = f"{SUPERVISOR}/core/api"
+RESCAN = 120  # seconds between searches while the scanner is away
 log = logging.getLogger("main")
 
 # Tesseract codes. Each needs its package in the Dockerfile.
@@ -29,8 +32,15 @@ COLORS = {"color": "color", "gray": "gray", "black_white": "mono"}
 
 def ocr_codes(names: list[str]) -> str:
     """Tesseract language string. English goes last: other scripts read better first."""
-    codes = sorted({LANGUAGES[n] for n in names}, key=lambda c: (c == "eng", c))
+    order = list(LANGUAGES.values())
+    codes = sorted({LANGUAGES[n] for n in names}, key=lambda c: (c == "eng", order.index(c)))
     return "+".join(codes) or "eng"
+
+
+def quality(choice: str) -> tuple[int, int]:
+    """(resolution of the PDF, resolution to scan at). The scanner only knows 300 and 600."""
+    dpi = int(choice.split()[0])
+    return dpi, 300 if dpi <= 300 else 600
 
 
 def daemon_toml(opt: dict, inbox: Path) -> str:
@@ -38,14 +48,14 @@ def daemon_toml(opt: dict, inbox: Path) -> str:
     return "\n".join([
         "[scanner]", f"host = {q(opt['scanner_host'].strip())}", 'device_id = "ES00FA"',
         "[session]", "[scan]", f"output_dir = {q(str(inbox))}",
-        f"resolution = {int(opt['resolution'])}", f"color = {q(COLORS[opt['scan_color']])}",
+        f"resolution = {opt['scan_dpi']}", f"color = {q(COLORS[opt['scan_color']])}",
         f"duplex = {q(bool(opt['duplex']))}",
         f"double_feed = {1 if opt['detect_stuck_pages'] else 0}", ""])
 
 
-def call_api(path: str, data: dict | None = None) -> bytes:
+def call_api(path: str, data: dict | None = None, base: str = API) -> bytes:
     req = urllib.request.Request(
-        f"{API}/{path}", data=None if data is None else json.dumps(data).encode(),
+        f"{base}/{path}", data=None if data is None else json.dumps(data).encode(),
         headers={"Authorization": f"Bearer {os.environ['SUPERVISOR_TOKEN']}",
                  "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=10) as res:
@@ -59,9 +69,39 @@ def ha_language() -> str:
         return ""
 
 
+def search_scanner() -> str | None:
+    """Look for the scanner on the networks of the Home Assistant machine."""
+    try:
+        info = json.loads(call_api("network/info", base=SUPERVISOR))["data"]
+    except (OSError, KeyError, ValueError):
+        info = {}
+    networks = home_networks(info)
+    log.info(t("searching", ", ".join(networks) or "?"))
+    found = find_scanners(networks)
+    if len(found) > 1:
+        log.warning(t("many_scanners", ", ".join(found)))
+    return found[0] if found else None
+
+
+def locate_scanner() -> str:
+    """Last known address if it still answers, otherwise search until found."""
+    memory = DATA / "scanner_address"
+    known = memory.read_text().strip() if memory.exists() else ""
+    if known and is_scanner(known):
+        return known
+    while True:
+        host = search_scanner()
+        if host:
+            memory.write_text(host)
+            log.info(t("found", host))
+            return host
+        log.warning(t("none_found"))
+        time.sleep(60)
+
+
 def make_notify(opt: dict):
     service = opt.get("notify_service")
-    path = f"services/notify/{service}" if service else "services/persistent_notification/create"
+    path = f"services/notify/{service}" if service not in (None, "", "off") else "services/persistent_notification/create"
 
     def notify(title: str, message: str) -> None:
         try:
@@ -89,17 +129,18 @@ def main() -> int:
     opt = json.loads((DATA / "options.json").read_text(encoding="utf-8"))
     choice = opt["log_language"]
     set_language(choice, ha_language() if choice == "auto" else "")
-    opt["ocr_language"] = ocr_codes(opt["ocr_languages"])
+    opt["ocr_language"] = ocr_codes(opt["ocr_languages"] + opt["more_ocr_languages"])
+    opt["dpi"], opt["scan_dpi"] = quality(opt["scan_quality"])
     notify = make_notify(opt)
     worker = Worker(DATA, opt, notify)
     config = DATA / "daemon.toml"
-    config.write_text(daemon_toml(opt, worker.inbox), encoding="utf-8")
 
     if opt["test_mode"]:
         log.info(t("test_mode"))
     try:
-        check_target(worker.target)
-        log.info(t("target_ok", worker.target))
+        target = worker.target
+        check_target(target)
+        log.info(t("target_ok", target))
     except OSError as exc:
         log.warning(t("target_bad", exc))
     threading.Thread(target=worker.run, daemon=True).start()
@@ -117,6 +158,31 @@ def main() -> int:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
+    auto = opt["scanner_host"].strip().lower() in AUTO
+    if auto:
+        opt["scanner_host"] = locate_scanner()
+    config.write_text(daemon_toml(opt, worker.inbox), encoding="utf-8")
+    away = threading.Event()
+
+    def follow() -> None:
+        """While the scanner is away, see whether it came back with another address."""
+        while True:
+            away.wait()
+            time.sleep(RESCAN)
+            if not away.is_set():
+                continue
+            host = search_scanner()
+            if host and host != opt["scanner_host"]:
+                log.info(t("moved", host))
+                opt["scanner_host"] = host
+                (DATA / "scanner_address").write_text(host)
+                config.write_text(daemon_toml(opt, worker.inbox), encoding="utf-8")
+                away.clear()
+                if child and child.poll() is None:
+                    child.terminate()
+    if auto:
+        threading.Thread(target=follow, daemon=True).start()
+
     cmd = [sys.executable, "-m", "ds560.daemon", "--config", str(config)]
     if opt["test_mode"]:
         cmd.append("--buttons-only")
@@ -124,6 +190,10 @@ def main() -> int:
         child = subprocess.Popen(cmd, cwd=Path(__file__).parent, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, errors="replace")
         for line in child.stdout:
+            if "Scanner nicht erreichbar" in line:
+                away.set()
+            elif "Sitzung offen" in line:
+                away.clear()
             text, cancelled = translate(line.rstrip())
             if text is not None:
                 print(text, flush=True)

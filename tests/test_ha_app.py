@@ -2,8 +2,10 @@
 import json
 import re
 import shutil
+import socketserver
 import subprocess
 import sys
+import threading
 import tomllib
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 APP = Path(__file__).parent.parent / "ds560_scan_to_nas"
 sys.path.insert(0, str(APP / "app"))
+import finder  # noqa: E402
 import i18n  # noqa: E402
 import main  # noqa: E402
 import worker  # noqa: E402
@@ -40,6 +43,7 @@ def setup(tmp_path):
     opt = {**CONFIG["options"], "output_dir": str(tmp_path / "nas"), "ocr_language": "eng"}
     sent = []
     i18n.set_language("English")
+    opt["dpi"], opt["scan_dpi"] = main.quality(opt["scan_quality"])
     return worker.Worker(tmp_path / "data", opt, lambda *a: sent.append(a)), tmp_path / "nas", sent
 
 
@@ -52,16 +56,21 @@ def test_every_setting_is_translated():
 def test_choices_match_the_code():
     def choices(schema):
         return set(re.fullmatch(r"list\((.*)\)", schema)[1].split("|"))
-    assert choices(CONFIG["schema"]["ocr_languages"][0]) == set(main.LANGUAGES)
+    more = CONFIG["schema"]["more_ocr_languages"][0].rstrip("?")
+    assert choices(CONFIG["schema"]["ocr_languages"][0]) | choices(more) == set(main.LANGUAGES)
+    assert CONFIG["options"]["scan_quality"] in choices(CONFIG["schema"]["scan_quality"])
+    assert sorted(map(main.quality, choices(CONFIG["schema"]["scan_quality"]))) == [
+        (200, 300), (300, 300), (400, 600), (600, 600)]
     assert choices(CONFIG["schema"]["scan_color"]) == set(main.COLORS)
 
 
 def test_daemon_settings():
-    opt = {**CONFIG["options"], "scanner_host": " 192.0.2.5 "}
+    opt = {**CONFIG["options"], "scanner_host": " 192.0.2.5 ", "scan_dpi": 600}
     toml = tomllib.loads(main.daemon_toml(opt, Path("/data/inbox")))
     assert toml["scanner"]["host"] == "192.0.2.5"
-    assert toml["scan"]["double_feed"] == 1
+    assert toml["scan"]["double_feed"] == 1 and toml["scan"]["resolution"] == 600
     assert main.ocr_codes(["English", "繁體中文"]) == "chi_tra+eng"
+    assert main.ocr_codes(CONFIG["options"]["ocr_languages"]) == "chi_tra+chi_sim+eng"
 
 
 @pytest.mark.parametrize("lang", ["English", "繁體中文"])
@@ -130,7 +139,7 @@ def test_unmounted_nas_is_refused(tmp_path):
 
 def test_main_starts_and_stops(tmp_path):
     """Runs main.py with a stand-in for the scan daemon."""
-    for name in ("main.py", "worker.py", "i18n.py"):
+    for name in ("main.py", "worker.py", "i18n.py", "finder.py"):
         shutil.copy(APP / "app" / name, tmp_path)
     (tmp_path / "ds560").mkdir()
     (tmp_path / "ds560/__init__.py").touch()
@@ -169,3 +178,55 @@ def test_settings_show_both_languages():
     for text in yaml.safe_load(files[0])["configuration"].values():
         for part in (text["name"], text["description"]):
             assert re.search("[一-龥]", part) and re.search("[A-Za-z]{3}", part)
+
+
+def test_lower_resolution_keeps_text(setup):
+    w, nas, _ = setup
+    nas.mkdir()
+    sizes = {}
+    for dpi in (300, 200):
+        w.opt["dpi"] = dpi
+        pdf(w.inbox / f"scan_{dpi}.pdf", page("Invoice number 48213"))
+        w.step()
+        out = nas / f"scan_{dpi}.pdf"
+        with pikepdf.open(out) as result:
+            (image,) = result.pages[0].images.values()
+            sizes[dpi] = (int(image.Width), [round(float(v)) for v in result.pages[0].MediaBox])
+        assert "48213" in subprocess.run(["pdftotext", str(out), "-"], capture_output=True, text=True).stdout
+        pixels = subprocess.run(["pdftoppm", "-r", "50", "-gray", str(out)], capture_output=True).stdout
+        assert min(pixels[20:]) < 200  # the page picture is still visible
+    assert abs(sizes[200][0] - sizes[300][0] * 2 / 3) <= 1
+    assert sizes[200][1] == sizes[300][1]
+
+
+def test_finds_scanner():
+    class Scanner(socketserver.BaseRequestHandler):
+        def handle(self):
+            self.request.sendall(b"IS\x80\x00\x30\x0c\x00\x00\x00\x05\x00\x00\x01\x02\x00\x00\x00")
+
+    class Other(socketserver.BaseRequestHandler):
+        def handle(self):
+            self.request.sendall(b"SSH-2.0-x")
+    for handler, expected in ((Scanner, ["127.0.0.1"]), (Other, [])):
+        with socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            assert finder.find_scanners(["127.0.0.0/30"], server.server_address[1]) == expected
+            server.shutdown()
+    info = {"interfaces": [{"enabled": True, "ipv4": {"address": ["192.0.2.7/24"]}},
+                           {"enabled": True, "ipv4": {"address": ["10.1.2.3/8"]}},
+                           {"enabled": False, "ipv4": {"address": ["198.51.100.1/24"]}},
+                           {"enabled": True, "ipv4": None}]}
+    assert finder.home_networks(info) == ["192.0.2.0/24", "10.1.2.0/24"]
+
+
+def test_storage_choice(setup, monkeypatch):
+    w, _, _ = setup
+    assert finder.storage_path("scans") == Path("/share/scans")
+    assert finder.storage_path("/share/a/b") == Path("/share/a/b")
+    w.opt["output_dir"] = "auto"
+    monkeypatch.setattr(worker, "find_storage", lambda: [Path("/share/one")])
+    assert w.target == Path("/share/one")
+    for found in ([], [Path("/share/one"), Path("/share/two")]):
+        monkeypatch.setattr(worker, "find_storage", lambda found=found: found)
+        with pytest.raises(OSError):
+            w.target

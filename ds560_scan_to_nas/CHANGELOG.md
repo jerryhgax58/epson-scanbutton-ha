@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Finds the scanner and the NAS storage automatically
+- Four sharpness levels: 200, 300, 400 and 600 dpi
+- Traditional Chinese, Simplified Chinese and English OCR are on by default
+- Originals are kept for 180 days by default
+- Link to this project on the Info tab
+
 ## 0.3.7
 
 - Wi-Fi setup and finding the EPSON scanner IP address now come first

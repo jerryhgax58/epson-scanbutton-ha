@@ -2,16 +2,16 @@
 configuration:
   scanner_host:
     name: EPSON 掃描器 IP 地址 EPSON scanner IP address
-    description: EPSON 掃描器在家中網絡的地址，例如 192.168.1.50。請在路由器的裝置清單尋找 DS-560 或 EPSON，並設定固定 IP，以免地址日後改變。尚未連接 Wi-Fi？請先看「資訊」（Info）分頁。 The EPSON scanner's address on your home network, for example 192.168.1.50. Look for DS-560 or EPSON in your router's device list, and give it a fixed IP so the address never changes. Not on Wi-Fi yet? See the Info tab first.
+    description: 保留 auto，App 便會自動在家中網絡尋找掃描器。如找不到或找錯裝置，請填寫 IP 地址，例如 192.168.1.50。尚未連接 Wi-Fi？請先看「資訊」（Info）分頁。 Keep auto and the app finds the scanner on your home network. If that fails or finds the wrong device, enter its IP address, for example 192.168.1.50. Not on Wi-Fi yet? See the Info tab first.
   output_dir:
     name: PDF 儲存位置 Where to save PDFs
-    description: 先在「設定 > 系統 > 儲存空間」加入 NAS，用途選「分享」。如名稱是 scans，這裏便填 /share/scans。 First add your NAS in Settings > System > Storage with usage Share. If you named it scans, enter /share/scans here.
+    description: 保留 auto，App 便會使用您在「設定 > 系統 > 儲存空間」加入的 NAS（用途須為「分享」）。如有多個，請填寫名稱，例如 scans。 Keep auto to use the NAS you added in Settings > System > Storage with usage Share. If you have several, enter the name, for example scans.
   test_mode:
     name: 測試模式 Test mode
     description: 首次設定時開啟：按下按鈕只會寫入記錄，不會掃描。確認有反應後請關閉。 Turn on for the first setup. Button presses are only logged, nothing is scanned. Turn off once the button works.
-  resolution:
+  scan_quality:
     name: 清晰度（dpi） Sharpness (dpi)
-    description: 一般文件選 300。相片才需要 600，檔案會大很多，每次建議不超過 20 張紙。 300 suits documents. Use 600 for photos only. Files get much larger, so scan at most about 20 sheets at a time.
+    description: 數值越高越清晰，但檔案越大、處理越慢。文字文件選 300 已足夠。選 400 或 600 時，每次建議不超過 20 張紙。 Higher is sharper, but files get larger and slower. 300 is enough for text. At 400 or 600, scan at most about 20 sheets at a time.
   scan_color:
     name: 顏色 Color
     description: color 是彩色，gray 是灰階，black_white 是黑白。 color, gray or black_white. If unsure, keep color.
@@ -26,7 +26,10 @@ configuration:
     description: 開啟後，可在 PDF 內搜尋及複製文字。全部在您的裝置上處理。 Lets you search and copy text in the PDF. Runs entirely on your own device.
   ocr_languages:
     name: 文件使用的語言 Languages in your documents
-    description: 可選多項。只選需要的語言，語言越多，OCR 越慢。 Choose one or more. Pick only what you need, as each language makes OCR slower.
+    description: 剔選文件中會出現的語言。取消不需要的語言，OCR 會較快、較準確。 Tick the languages in your documents. Untick the ones you do not need for faster and more accurate OCR.
+  more_ocr_languages:
+    name: 其他語言 More languages
+    description: 選填。歐洲語言。 Optional. European languages.
   deskew:
     name: 自動校正傾斜頁面 Straighten crooked pages
     description: 紙張進紙時歪了，會自動拉直。 Fixes pages that went through the feeder at an angle.
@@ -41,10 +44,10 @@ configuration:
     description: 一般無須更改。深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被跳過，請調低數值。 Usually no need to change. A page with less dark area than this counts as blank. Lower it if a page with text was skipped.
   keep_originals_days:
     name: 原始檔案保留日數 Days to keep originals
-    description: 未經處理的原始檔案會存放在 Home Assistant，以備不時之需，到期後自動刪除。 Unprocessed scans stay in Home Assistant as a safety copy, then get deleted.
+    description: 未經處理的原始檔案會存放在 Home Assistant，以備不時之需，到期後自動刪除。雙面彩色掃描每張紙約佔 6 MB，空間不足時請減少日數。 Unprocessed scans stay in Home Assistant as a safety copy, then get deleted. A sheet scanned in color on both sides takes about 6 MB. Choose fewer days if space is short.
   notify_service:
     name: 手機通知 Phone notification
-    description: 選填。填寫接收錯誤通知的手機，例如 mobile_app_my_phone。可在「開發工具 > 動作」搜尋 notify.mobile_app 找到名稱，只填 notify. 之後的部分。留空則只在 Home Assistant 顯示。 Optional. The phone that gets error messages, for example mobile_app_my_phone. To find the name, search for notify.mobile_app in Developer tools > Actions and enter the part after notify. Leave empty to show errors in Home Assistant only.
+    description: off 代表只在 Home Assistant 顯示。如要通知手機，請填寫接收錯誤通知的手機，例如 mobile_app_my_phone。可在「開發工具 > 動作」搜尋 notify.mobile_app 找到名稱，只填 notify. 之後的部分。 off shows errors in Home Assistant only. To notify a phone, enter its name, for example mobile_app_my_phone. To find the name, search for notify.mobile_app in Developer tools > Actions and enter the part after notify.
   log_language:
     name: 記錄語言 Log language
     description: auto 會跟隨 Home Assistant 的語言。 auto follows the language of Home Assistant.

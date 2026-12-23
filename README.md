@@ -6,7 +6,7 @@
 > 他研究出掃描器如何透過 Wi-Fi 通訊，並編寫了負責通訊的程式。
 > 本項目在他的成果上，加入 Home Assistant App、OCR 及頁面整理功能。
 
-這是專為 Epson DS-560 文件掃描器而設的 Home Assistant App。按下掃描器的按鈕，可搜尋的 PDF 便會自動存入 NAS，無須開啟電腦。
+這是專為 Epson DS-560 文件掃描器而設的 **Home Assistant** App，提供**中文介面、中文說明及中文 OCR**。按下掃描器的按鈕，可搜尋的 PDF 便會自動存入 NAS，無須開啟電腦。
 
 使用 Epson 自家軟件時，電腦必須開啟 Epson Scan，才能透過 Wi-Fi 接收按鈕訊號。本 App 取代了那部電腦。
 
@@ -15,6 +15,7 @@
 - 透過 Wi-Fi 接收掃描器的按鈕訊號
 - 雙面掃描，自動跳過空白頁
 - 自動校正傾斜及轉正頁面
+- 自動尋找掃描器及 NAS，無須輸入地址
 - OCR 支援 11 種語言，全部在您自己的裝置上處理
 - NAS 關機時仍可掃描，恢復後自動補存
 - 出現問題時，會在 Home Assistant 或手機上通知您
@@ -49,7 +50,7 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 
 1. 登入路由器，在裝置清單尋找 **DS-560** 或 **EPSON**，亦可用掃描器背面標籤的 MAC 地址核對。
 2. 為它設定固定 IP（亦稱 DHCP 保留），以免地址日後改變。
-3. 記下該地址，稍後填入「EPSON 掃描器 IP 地址」。
+3. App 會自動尋找掃描器。如找不到，才須在設定頁填寫該地址。
 
 ## 安裝
 
@@ -61,7 +62,7 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 
 ## 限制
 
-- 進紙器每次最多放 50 張普通紙，紙張較厚時須減少。使用 600 dpi 時，建議每次不超過 20 張。
+- 進紙器每次最多放 50 張普通紙，紙張較厚時須減少。使用 400 或 600 dpi 時，建議每次不超過 20 張。
 - 卡紙或兩張紙黏在一起時，整疊文件須重新掃描。
 - 頁面會保留進紙器的完整闊度，因此單據等細小文件會有較闊的白邊。
 - 掃描器同一時間只能連接一個程式，請關閉所有電腦上的 Epson Scan 2。
@@ -70,7 +71,7 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 ## 私隱與保安
 
 - 掃描檔不會離開您的網絡。App 只會連接掃描器、您的儲存空間及 Home Assistant。
-- 未經處理的原始檔案會在 Home Assistant 保留 30 日，沒有加密，日數可以更改。這些檔案不會納入 Home Assistant 備份。
+- 未經處理的原始檔案會在 Home Assistant 保留 180 日，沒有加密，日數可以更改。這些檔案不會納入 Home Assistant 備份。
 - 掃描器本身的網絡協定沒有密碼，也沒有加密，請將它放在您信任的網絡。
 - 回報問題時，請勿上載真實文件。
 
@@ -92,7 +93,7 @@ OCR 由 [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) 及
 > He worked out how the scanner talks over Wi-Fi and wrote the program that does it.
 > This fork adds the Home Assistant app, OCR and page clean-up around his work.
 
-A Home Assistant app for the Epson DS-560 document scanner. Press the button on
+A **Home Assistant** app for the Epson DS-560 document scanner, with settings and instructions in **Chinese and English**. Press the button on
 the scanner and a searchable PDF appears on your NAS. No computer has to be on.
 
 Epson's own software only reacts to the button over Wi-Fi while Epson Scan is
@@ -103,6 +104,7 @@ open on a computer. This app takes over that job.
 - Reacts to the scanner button over Wi-Fi
 - Scans both sides and skips blank pages
 - Straightens pages and turns them the right way up
+- Finds the scanner and your NAS by itself
 - Adds searchable text (OCR) in 11 languages, all on your own device
 - Holds on to scans while the NAS is off and saves them later
 - Tells you in Home Assistant or on your phone when something goes wrong
@@ -139,7 +141,7 @@ The IP address is where the scanner lives on your home network, for example `192
 1. Sign in to your router and look for **DS-560** or **EPSON** in the device list.
    You can compare the MAC address on the label on the back of the scanner.
 2. Give it a fixed IP address (also called a DHCP reservation), so that it never changes.
-3. Note the address. You enter it as **EPSON scanner IP address**.
+3. The app finds the scanner by itself. You only need this address if it does not.
 
 ### Install
 
@@ -152,7 +154,7 @@ The IP address is where the scanner lives on your home network, for example `192
 
 ### Limits
 
-- The feeder holds up to 50 sheets of plain paper, fewer if the paper is thick. At 600 dpi, scan at most about 20 sheets at a time.
+- The feeder holds up to 50 sheets of plain paper, fewer if the paper is thick. At 400 or 600 dpi, scan at most about 20 sheets at a time.
 - A paper jam, or two sheets stuck together, cancels the whole stack.
 - Pages keep the full feeder width, so receipts have wide margins.
 - Only one program can use the scanner. Quit Epson Scan 2 everywhere.
@@ -167,7 +169,7 @@ The IP address is where the scanner lives on your home network, for example `192
 ### Privacy and security
 
 - Scans never leave your network. The app talks to the scanner, your storage and Home Assistant only.
-- Untouched originals stay on the Home Assistant disk, unencrypted, for 30 days. You can change that.
+- Untouched originals stay on the Home Assistant disk, unencrypted, for 180 days. You can change that.
   They are left out of Home Assistant backups.
 - The scanner's own network protocol has no password or encryption. Keep it on a network you trust.
 - Do not post real scans in bug reports.
