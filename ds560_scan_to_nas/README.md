@@ -34,6 +34,10 @@ Press the button on the scanner. A searchable PDF appears in your folder.
 Unprocessed scans are kept for 30 days and are left out of Home Assistant backups.
 Uninstalling the app deletes them.
 
+## Credit
+
+The program that talks to the scanner is [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton) by Stefan Bogdanski.
+
 ---
 
 ## 中文說明
@@ -68,3 +72,7 @@ Uninstalling the app deletes them.
 ### 原檔
 
 未處理過嘅原檔會保留 30 日，唔會放入 Home Assistant 備份。移除呢個 App 會一齊刪走。
+
+### 鳴謝
+
+同 scanner 通訊嘅程式，係 Stefan Bogdanski 寫嘅 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。

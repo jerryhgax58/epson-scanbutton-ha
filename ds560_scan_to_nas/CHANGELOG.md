@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Credit to the original author on the Info tab
+
 ## 0.3.1
 
 - Instructions are back on the Info tab, in English and Chinese
