@@ -9,5 +9,8 @@ documentation. The original README moved to docs/daemon.md. The original Docker
 publishing workflow was removed. The original program is unchanged;
 ds560_scan_to_nas/app/ds560 is a copy of src/ds560 from commit 992ece0.
 
+The app image installs RapidOCR and the PP-OCR models by PaddlePaddle (Apache License
+2.0), ONNX Runtime (MIT), OCRmyPDF (MPL 2.0) and Tesseract (Apache License 2.0).
+
 Not affiliated with or endorsed by Seiko Epson or Home Assistant. "Epson" is a
 trademark of Seiko Epson Corporation and only names the compatible hardware.

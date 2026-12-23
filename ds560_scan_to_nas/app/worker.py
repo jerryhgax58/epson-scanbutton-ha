@@ -15,12 +15,14 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pikepdf
 from PIL import Image
 
+from fast_ocr import LANGUAGES as FAST_LANGUAGES
 from finder import find_storage, storage_path
 from i18n import t
 
@@ -84,12 +86,36 @@ def shrink_images(path: Path, dpi: int, scanned_dpi: int) -> None:
         pdf.save(path)
 
 
+def fast_ocr(src: Path, dst: Path, opt: dict) -> bool:
+    """Read the pages with PP-OCR. False if this scan needs Tesseract instead.
+
+    A separate process gives its memory back after each scan and cannot stop the app.
+    """
+    if not set(opt["ocr_language"].split("+")) <= FAST_LANGUAGES:
+        return False
+    cmd = ["nice", "-n", "10", sys.executable, str(Path(__file__).with_name("fast_ocr.py")),
+           str(src), str(dst)]
+    cmd += [name for name, on in (("deskew", opt["deskew"]), ("rotate", opt["rotate_pages"])) if on]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+        if res.returncode == 0 and dst.exists():
+            return True
+        reason = (res.stderr.strip().splitlines() or [f"code {res.returncode}"])[-1]
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        reason = str(exc)
+    log.warning(t("slow_ocr", reason[-200:]))
+    dst.unlink(missing_ok=True)
+    return False
+
+
 def ocr_jobs() -> int:
     """Pages read at the same time: half of the processor cores, the rest stays with Home Assistant."""
     return max(1, (os.cpu_count() or 1) // 2)
 
 
 def run_ocr(src: Path, dst: Path, opt: dict) -> None:
+    if fast_ocr(src, dst, opt):
+        return
     cmd = ["nice", "-n", "15", "ocrmypdf", "--quiet", "--jobs", str(ocr_jobs()), "--output-type", "pdf",
            "--optimize", "1", "--tesseract-timeout", "180", "-l", opt["ocr_language"]]
     if opt["deskew"]:

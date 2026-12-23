@@ -26,7 +26,7 @@ configuration:
     description: 開啟後，可在 PDF 內搜尋及複製文字。全部在您的裝置上處理。 Lets you search and copy text in the PDF. Runs entirely on your own device.
   ocr_languages:
     name: 文件使用的語言 Languages in your documents
-    description: 剔選文件中會出現的語言。取消不需要的語言，OCR 會較快、較準確。 Tick the languages in your documents. Untick the ones you do not need for faster and more accurate OCR.
+    description: 剔選文件中會出現的語言。剔選韓文會改用較慢的引擎，沒有韓文文件便無須剔選。 Tick the languages in your documents. Korean uses a slower engine, so tick it only if you need it.
   more_ocr_languages:
     name: 其他語言 More languages
     description: 選填。歐洲語言。 Optional. European languages.

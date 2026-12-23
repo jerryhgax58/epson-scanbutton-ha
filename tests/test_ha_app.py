@@ -145,7 +145,7 @@ def test_unmounted_nas_is_refused(tmp_path):
 def test_main_starts_and_stops(tmp_path):
     """Runs main.py with a stand-in for the scan daemon."""
     for name in ("main.py", "worker.py", "i18n.py", "finder.py", "state.py", "web.py", "page.html",
-                 "settings.py", "fields.json"):
+                 "settings.py", "fields.json", "fast_ocr.py"):
         shutil.copy(APP / "app" / name, tmp_path)
     (tmp_path / "ds560").mkdir()
     (tmp_path / "ds560/__init__.py").touch()
@@ -203,6 +203,29 @@ def test_lower_resolution_keeps_text(setup):
         assert min(pixels[20:]) < 200  # the page picture is still visible
     assert abs(sizes[200][0] - sizes[300][0] * 2 / 3) <= 1
     assert sizes[200][1] == sizes[300][1]
+
+
+@pytest.mark.parametrize("turn", [0, 2, 90, 180])
+def test_fast_ocr(tmp_path, turn):
+    """The text must be found, and lie at the same place on the straightened page."""
+    pytest.importorskip("rapidocr")  # part of the app image
+    text = "\n".join(f"Invoice number {4711 + i} is payable before the end of October" for i in range(12))
+    pdf(tmp_path / "in.pdf", page(text).rotate(turn, expand=turn == 90, fillcolor="white"))
+    opt = {"ocr_language": "chi_tra+eng", "deskew": True, "rotate_pages": True}
+    assert worker.fast_ocr(tmp_path / "in.pdf", tmp_path / "out.pdf", opt)
+    out = subprocess.run(["pdftotext", "-bbox", tmp_path / "out.pdf", "-"],
+                         capture_output=True, text=True, check=True).stdout
+    boxes = re.findall(r'xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="[-\d.]+" yMax="[-\d.]+">([^<]+)', out)
+    left, top, _ = next(b for b in boxes if b[2] == "4711")
+    first = next(b for b in boxes if b[2] == "Invoice")
+    assert len([b for b in boxes if b[2] == "payable"]) == 12
+    assert abs(float(top) - float(first[1])) < 3  # one straight line
+    if turn != 2:
+        assert abs(float(first[0]) - 60) < 6 and abs(float(top) - 72) < 12  # where it was printed
+
+
+def test_korean_uses_tesseract(tmp_path):
+    assert not worker.fast_ocr(tmp_path / "a", tmp_path / "b", {"ocr_language": "kor+eng"})
 
 
 def test_finds_scanner():

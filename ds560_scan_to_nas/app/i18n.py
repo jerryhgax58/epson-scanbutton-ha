@@ -43,6 +43,8 @@ TEXT = {
                   "處理完成：{}，保留 {} 頁，跳過 {} 頁空白頁，用時 {:.0f} 秒"),
     "failed": ("Processing failed. Saving {} without searchable text",
                "處理失敗，仍會儲存 {}，但無法搜尋文字"),
+    "slow_ocr": ("Fast text recognition is not available, using the slower one: {}",
+                 "未能使用快速文字辨認，改用較慢的方式：{}"),
     "failed_title": ("Scan saved without searchable text", "掃描檔已儲存，但無法搜尋文字"),
     "copy_differs": ("the copy on the NAS differs from the original",
                      "NAS 上的檔案與原始檔案不符"),

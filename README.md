@@ -81,8 +81,10 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 本項目分支自 Stefan Bogdanski 的
 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。
 他的程式在本 App 內原封不動地運行，亦可脫離 Home Assistant 獨立使用，詳見 [docs/daemon.md](docs/daemon.md)。
-OCR 由 [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) 及
-[Tesseract](https://github.com/tesseract-ocr/tesseract) 處理。
+OCR 由 [RapidOCR](https://github.com/RapidAI/RapidOCR) 及
+[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) 的 PP-OCR 模型處理，
+後備引擎及韓文使用 [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) 及
+[Tesseract](https://github.com/tesseract-ocr/tesseract)。
 
 以 [Apache License 2.0](LICENSE) 授權，詳見 [NOTICE](NOTICE)。本項目與 Seiko Epson 無關。
 
@@ -182,8 +184,9 @@ This is a fork of
 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton) by Stefan Bogdanski,
 who worked out how to talk to the scanner. His program runs unchanged inside this app and also works
 without Home Assistant, see [docs/daemon.md](docs/daemon.md).
-OCR is done by [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) and
-[Tesseract](https://github.com/tesseract-ocr/tesseract).
+OCR is done by [RapidOCR](https://github.com/RapidAI/RapidOCR) with the PP-OCR models from
+[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR). [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) and
+[Tesseract](https://github.com/tesseract-ocr/tesseract) are the fallback and read Korean.
 
 Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
 Not affiliated with Seiko Epson.

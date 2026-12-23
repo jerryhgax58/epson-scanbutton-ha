@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Searchable PDFs are made about 6 times faster in our test, and Chinese is read more accurately. The app now uses
+  PP-OCR through RapidOCR. Tesseract stays as the fallback and for Korean
+- Pages are straightened and turned without being drawn again, so they stay sharp
+
 ## 0.6.0
 
 - All settings are now on the sidebar page, with menus and explanations in Chinese or English

@@ -49,6 +49,7 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 - 使用 400 或 600 dpi 時，建議每次不超過 20 張。
 - NAS 關機時仍可掃描，恢復後會自動補存。
 - 即使 OCR 失敗，PDF 仍會儲存，只是無法搜尋文字。
+- 製作可搜尋的 PDF 時，需要約 800 MB 可用記憶體。不足時會自動改用較慢的方式。
 - 卡紙或兩張紙黏在一起時，須重新掃描整疊文件。
 - 請先核對最初幾次的 PDF，再棄置正本。
 
@@ -133,6 +134,7 @@ To move it, press and hold the Home Assistant title at the top of the sidebar, t
 - At 400 or 600 dpi, scan at most about 20 sheets at a time.
 - If the NAS is off, scans wait here and are saved later.
 - If OCR fails, the scan is still saved, without searchable text.
+- Making a searchable PDF needs about 800 MB of free memory. With less, a slower way is used.
 - After a paper jam or two sheets stuck together, scan the whole stack again.
 - Check your first scans before you throw paper away.
 

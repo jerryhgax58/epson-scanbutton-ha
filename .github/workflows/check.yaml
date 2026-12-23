@@ -25,6 +25,12 @@ jobs:
         run: diff -r src/ds560 ds560_scan_to_nas/app/ds560
       - name: Build the app
         run: docker build -t app ds560_scan_to_nas
+      - name: Fast OCR works without internet
+        run: |
+          docker run --rm --network none app python3 -c "
+          import sys; sys.path.insert(0, '/app')
+          import fast_ocr; from PIL import Image
+          fast_ocr.read(Image.new('RGB', (800, 1000), 'white')); fast_ocr.glyphless_font(__import__('pikepdf').new())"
       - name: Test inside the app image
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo app sh -c '
