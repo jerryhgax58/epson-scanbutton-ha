@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Instructions show Chinese first, then English
+
 ## 0.3.3
 
 - Chinese texts now use Hong Kong written Chinese
