@@ -6,6 +6,8 @@ import socketserver
 import subprocess
 import sys
 import threading
+import urllib.error
+import urllib.request
 import tomllib
 from pathlib import Path
 
@@ -19,6 +21,8 @@ sys.path.insert(0, str(APP / "app"))
 import finder  # noqa: E402
 import i18n  # noqa: E402
 import main  # noqa: E402
+import state as page_state  # noqa: E402
+import web  # noqa: E402
 import worker  # noqa: E402
 
 CONFIG = yaml.safe_load((APP / "config.yaml").read_text(encoding="utf-8"))
@@ -139,7 +143,7 @@ def test_unmounted_nas_is_refused(tmp_path):
 
 def test_main_starts_and_stops(tmp_path):
     """Runs main.py with a stand-in for the scan daemon."""
-    for name in ("main.py", "worker.py", "i18n.py", "finder.py"):
+    for name in ("main.py", "worker.py", "i18n.py", "finder.py", "state.py", "web.py", "page.html"):
         shutil.copy(APP / "app" / name, tmp_path)
     (tmp_path / "ds560").mkdir()
     (tmp_path / "ds560/__init__.py").touch()
@@ -230,3 +234,43 @@ def test_storage_choice(setup, monkeypatch):
         monkeypatch.setattr(worker, "find_storage", lambda found=found: found)
         with pytest.raises(OSError):
             w.target
+
+
+def call(server, path, body=None, kind="application/json"):
+    req = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=body,
+                                 headers={"Content-Type": kind})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as res:
+            return res.status, res.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, b""
+
+
+def test_sidebar_page(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "find_storage", lambda: [Path("/share/scans")])
+    state = page_state.State(tmp_path)
+    state.add_scan("scan_1.pdf", 2, 1, True)
+    state.mark_saved("scan_1.pdf")
+    assert page_state.State(tmp_path).scans[0]["saved"]  # survives a restart
+    opt = {**CONFIG["options"], "scanner_setting": "auto"}
+    saved, done = [], threading.Event()
+
+    def apply(changes):
+        saved.append(changes)
+        done.set()
+    server = web.serve(state, opt, lambda: ["192.0.2.5"], apply, port=0, allowed="127.0.0.1")
+    assert b"<main>" in call(server, "/")[1]
+    status = json.loads(call(server, "/api/status")[1])
+    assert status["storages"] == ["scans"] and status["scans"][0]["pages"] == 2
+    assert json.loads(call(server, "/api/search", b"{}")[1]) == {"found": ["192.0.2.5"]}
+    good = b'{"scanner_host": "192.0.2.5", "output_dir": "scans"}'
+    assert call(server, "/api/settings", good, "text/plain")[0] == 415
+    for bad in (b'{"scanner_host": "x; rm"}', b'{"output_dir": "/etc"}', b"{"):
+        assert call(server, "/api/settings", bad)[0] == 400
+    assert not saved
+    assert call(server, "/api/settings", good)[0] == 200
+    assert done.wait(5) and saved == [{"scanner_host": "192.0.2.5", "output_dir": "scans"}]
+    server.shutdown()
+    stranger = web.serve(state, opt, list, apply, port=0)
+    assert call(stranger, "/api/status")[0] == 403
+    stranger.shutdown()

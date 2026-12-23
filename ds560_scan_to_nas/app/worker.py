@@ -107,8 +107,8 @@ def check_target(target: Path, share: Path = Path("/share")) -> None:
 
 
 class Worker:
-    def __init__(self, data: Path, opt: dict, notify) -> None:
-        self.opt, self.notify = opt, notify
+    def __init__(self, data: Path, opt: dict, notify, state=None) -> None:
+        self.opt, self.notify, self.state = opt, notify, state
         self.inbox, self.outbox, self.originals, self.tmp = (
             data / n for n in ("inbox", "outbox", "originals", "tmp"))
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -136,6 +136,7 @@ class Worker:
         step, out = self.tmp / "pages.pdf", self.tmp / "ocr.pdf"
         for f in (step, out):
             f.unlink(missing_ok=True)
+        kept, removed, searchable = 0, 0, bool(self.opt["ocr"])
         try:
             if self.opt["skip_blank_pages"]:
                 kept, removed = drop_blank_pages(raw, step, self.opt["blank_threshold"])
@@ -154,15 +155,23 @@ class Worker:
             log.exception(t("failed", raw.name))
             self.notify(t("failed_title"), f"{raw.name}: {exc}")
             shutil.copyfile(raw, out)
+            searchable = False
+        if self.state:
+            self.state.add_scan(raw.name, kept, removed, searchable)
         out.replace(self.outbox / raw.name)
         raw.replace(self.originals / raw.name)
+
+    def done(self, pdf: Path) -> None:
+        if self.state:
+            self.state.mark_saved(pdf.name)
+        pdf.unlink()
 
     def deliver(self, pdf: Path, target: Path) -> None:
         name = target / pdf.name
         n = 1
         while name.exists():
             if filecmp.cmp(pdf, name, shallow=False):  # delivered before a restart
-                pdf.unlink()
+                self.done(pdf)
                 return
             n += 1
             name = target / f"{pdf.stem}_{n}.pdf"
@@ -178,7 +187,7 @@ class Worker:
             except OSError:
                 pass
             raise
-        pdf.unlink()
+        self.done(pdf)
         log.info(t("saved", name))
 
     def deliver_all(self) -> None:

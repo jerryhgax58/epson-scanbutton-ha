@@ -28,6 +28,12 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 2. 為它設定固定 IP（亦稱 DHCP 保留），以免地址日後改變。
 3. App 會自動尋找掃描器。如找不到，才須將該地址填入「EPSON 掃描器 IP 地址」。
 
+## 加入側邊欄
+
+在「資訊」（Info）分頁開啟 **Show in sidebar**，左側便會出現 **DS-560 Scan**。
+您可在這頁查看掃描器狀態及最近的掃描，並從選單選擇掃描器及 NAS。
+如要調整位置，請長按側邊欄頂部的 Home Assistant 標題，再拖曳項目。
+
 ## 設定 App
 
 1. 關閉所有電腦上的 Epson Scan 2。掃描器同一時間只能連接一個程式。
@@ -107,6 +113,12 @@ The IP address is where the scanner lives on your home network, for example `192
    You can compare the MAC address on the label on the back of the scanner.
 2. Give it a fixed IP address (also called a DHCP reservation), so that it never changes.
 3. The app finds the scanner by itself. Enter this address as **EPSON scanner IP address** only if it does not.
+
+### Add it to the sidebar
+
+Turn on **Show in sidebar** on the **Info** tab. **DS-560 Scan** then appears on the left.
+The page shows the scanner status and recent scans, and has menus to choose the scanner and NAS.
+To move it, press and hold the Home Assistant title at the top of the sidebar, then drag the item.
 
 ### Set up the app
 

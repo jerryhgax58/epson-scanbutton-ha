@@ -33,6 +33,8 @@ TEXT = {
     "none_found": ("No scanner found. Is it on and connected to Wi-Fi? Trying again in 1 minute",
                    "找不到掃描器，請確認已開機並連接 Wi-Fi，1 分鐘後重試"),
     "moved": ("The scanner moved to {}, reconnecting", "掃描器的地址已改為 {}，正在重新連接"),
+    "settings_failed": ("Could not save the settings: {}", "未能儲存設定：{}"),
+    "page_failed": ("The sidebar page is not available: {}", "未能開啟側邊欄頁面：{}"),
     "not_mounted": ("the NAS is not connected at {}", "NAS 尚未連接（{}）"),
     "processing": ("Processing {}", "開始處理 {}"),
     "dark": ("Dark area per page: {}", "每頁深色部分：{}"),

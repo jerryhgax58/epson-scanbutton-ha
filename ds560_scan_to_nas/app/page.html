@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-560 Scan to NAS</title>
+<style>
+:root{--bg:#f6f7f7;--card:#fff;--text:#1c2423;--soft:#5b6664;--line:#dfe4e3;--main:#0f6e56;--on:#fff;--ok:#1d7a4c;--warn:#9a5b00;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#111514;--card:#1b2120;--text:#e8edec;--soft:#a3afad;--line:#303937;--main:#5dcaa5;--on:#04342c;--ok:#6fd39b;--warn:#f0b35a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+button,select{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px}
+button{cursor:pointer}button.main{background:var(--main);color:var(--on);border-color:var(--main);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.state{display:flex;gap:12px;align-items:center;font-size:19px;font-weight:600}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--warn);flex:none}
+.ready .dot{background:var(--ok)}.away .dot{background:var(--bad)}
+.soft{color:var(--soft);margin:4px 0 0;font-size:15px}
+.fields{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}select{width:100%;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0;padding-top:0}li b{font-weight:600;overflow-wrap:anywhere}
+.tag{white-space:nowrap;font-weight:600;font-size:15px}.ok{color:var(--ok)}.warn{color:var(--warn)}
+pre{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600;font-size:17px;min-height:28px}
+a{color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>DS-560 Scan to NAS</h1><button id="lang" type="button"></button></header>
+<section id="status" class="starting"><div class="state" role="status"><span class="dot"></span><span id="state"></span></div><p class="soft" id="hint"></p></section>
+<section><h2 data-t="recent"></h2><ul id="scans"></ul></section>
+<section><h2 data-t="connect"></h2>
+<div class="fields">
+<label><span data-t="scanner"></span><select id="scanner"></select></label>
+<label><span data-t="folder"></span><select id="folder"></select></label>
+</div>
+<div class="row"><button id="search" type="button" data-t="search"></button><button id="save" type="button" class="main" data-t="save"></button></div>
+<p class="soft" id="note" role="status"></p></section>
+<section><details><summary data-t="log"></summary><pre id="log"></pre></details></section>
+<p class="soft"><span data-t="more"></span> <a href="https://github.com/jerryhgax58/epson-scanbutton-ha" target="_blank" rel="noopener">GitHub</a></p>
+</main>
+<script>
+const T={zh:{lang:"English",recent:"最近的掃描",none:"尚未有掃描記錄。放入紙張，然後按下掃描器的按鈕。",connect:"連接",scanner:"EPSON 掃描器",folder:"PDF 儲存位置",search:"尋找掃描器",save:"儲存並重新啟動",log:"記錄",more:"其他設定請到本 App 的「設定」分頁。原始碼及說明：",
+auto:"自動尋找",autoAt:"自動尋找（現為 {}）",autoStore:"自動選擇",autoStoreAt:"自動選擇（現為 {}）",searching:"正在尋找，約需 10 秒…",found:"找到 {} 部，請在選單選擇，然後儲存。",notfound:"找不到掃描器。請確認已開機並連接 Wi-Fi。",restarting:"已儲存，正在重新啟動，約需 20 秒…",failed:"未能完成，請再試一次。",nostore:"找不到 NAS。請先在「設定 > 系統 > 儲存空間」加入，用途選「分享」。",
+starting:"正在啟動",s_searching:"正在尋找掃描器",ready:"準備就緒",scanning:"正在掃描",away:"找不到掃描器",
+h_starting:"請稍候。",h_searching:"請確認掃描器已開機並連接 Wi-Fi。",h_ready:"放入紙張，文字面向下，頁頂先進紙，然後按下掃描器的按鈕。",h_scanning:"請等候全部紙張掃描完畢。",h_away:"掃描器可能已關機或休眠。開機後會自動重新連接。",h_test:"測試模式：按下按鈕只會寫入記錄，不會掃描。",
+pages:"{} 頁",skipped:"跳過 {} 頁空白頁",notext:"無法搜尋文字",saved:"已存入 NAS",waiting:"等待存入 NAS"},
+en:{lang:"中文",recent:"Recent scans",none:"No scans yet. Load paper and press the button on the scanner.",connect:"Connections",scanner:"EPSON scanner",folder:"Where to save PDFs",search:"Find scanners",save:"Save and restart",log:"Log",more:"Other settings are on this app's Configuration tab. Source code and help:",
+auto:"Find automatically",autoAt:"Find automatically (now {})",autoStore:"Choose automatically",autoStoreAt:"Choose automatically (now {})",searching:"Searching, about 10 seconds…",found:"Found {}. Choose one in the menu, then save.",notfound:"No scanner found. Check that it is on and connected to Wi-Fi.",restarting:"Saved. Restarting, about 20 seconds…",failed:"That did not work. Please try again.",nostore:"No NAS found. Add one in Settings > System > Storage with usage Share.",
+starting:"Starting",s_searching:"Looking for the scanner",ready:"Ready",scanning:"Scanning",away:"Scanner not found",
+h_starting:"One moment.",h_searching:"Check that the scanner is on and connected to Wi-Fi.",h_ready:"Load paper face down, top edge first. Then press the button on the scanner.",h_scanning:"Wait until all sheets are through.",h_away:"The scanner may be off or asleep. It reconnects by itself once it is on.",h_test:"Test mode: button presses are only logged, nothing is scanned.",
+pages:"{} pages",skipped:"{} blank skipped",notext:"text not searchable",saved:"Saved to NAS",waiting:"Waiting for NAS"}};
+const $=id=>document.getElementById(id);let L=null,S=null,found=[],touched=false,busy=false;
+try{L=localStorage.getItem("ds560-lang")}catch(e){}
+const t=(k,v)=>T[L][k].replace("{}",v??"");
+const base=location.pathname.replace(/\/?$/,"/");
+async function api(p,body){const r=await fetch(base+"api/"+p,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});if(!r.ok)throw Error(r.status);return r.json()}
+function options(sel,list,value){const keep=touched&&sel.value?sel.value:value;sel.replaceChildren(...list.map(([v,x])=>new Option(x,v)));sel.value=keep;if(!sel.value)sel.selectedIndex=0}
+function draw(){
+ if(!L)L=(S&&S.language==="繁體中文")||/^zh/i.test(navigator.language)?"zh":"en";
+ document.documentElement.lang=L==="zh"?"zh-Hant":"en";$("lang").textContent=t("lang");
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+ if(!S)return;
+ $("status").className=S.scanner;$("state").textContent=t(S.scanner==="searching"?"s_searching":S.scanner);
+ $("hint").textContent=S.scanner==="ready"&&S.test_mode?t("h_test"):t("h_"+S.scanner);
+ const ul=$("scans");ul.replaceChildren();
+ if(!S.scans.length){const p=document.createElement("li");p.textContent=t("none");ul.append(p)}
+ for(const s of S.scans){const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),p=document.createElement("div"),g=document.createElement("span");
+  b.textContent=s.name;p.className="soft";p.textContent=[new Date(s.time*1000).toLocaleString(L==="zh"?"zh-HK":"en",{dateStyle:"medium",timeStyle:"short"}),s.pages?t("pages",s.pages):"",s.skipped?t("skipped",s.skipped):"",s.searchable?"":t("notext")].filter(Boolean).join(" · ");
+  g.className="tag "+(s.saved?"ok":"warn");g.textContent=t(s.saved?"saved":"waiting");d.append(b,p);li.append(d,g);ul.append(li)}
+ const set=S.scanner_setting,isAuto=!set||set==="auto",ips=[...new Set([...found,...(isAuto?[]:[set])])];
+ options($("scanner"),[["auto",isAuto&&S.address?t("autoAt",S.address):t("auto")],...ips.map(i=>[i,"EPSON "+i])],isAuto?"auto":set);
+ const f=S.folder_setting,fa=!f||f==="auto",names=[...S.storages];if(!fa&&!names.includes(f))names.push(f);
+ options($("folder"),[["auto",S.storages.length===1?t("autoStoreAt",S.storages[0]):t("autoStore")],...names.map(n=>[n,n])],fa?"auto":f);
+ if(!busy&&!S.storages.length&&!$("note").textContent)$("note").textContent=t("nostore");
+ $("log").textContent=S.log.join("\n");
+}
+async function refresh(){try{S=await api("status");draw()}catch(e){}}
+$("lang").onclick=()=>{L=L==="zh"?"en":"zh";try{localStorage.setItem("ds560-lang",L)}catch(e){}$("note").textContent="";draw()};
+$("scanner").onchange=$("folder").onchange=()=>{touched=true};
+$("search").onclick=async()=>{busy=true;$("search").disabled=true;$("note").textContent=t("searching");try{found=(await api("search",{})).found;$("note").textContent=found.length?t("found",found.length):t("notfound");draw()}catch(e){$("note").textContent=t("failed")}busy=false;$("search").disabled=false};
+$("save").onclick=async()=>{$("save").disabled=true;try{await api("settings",{scanner_host:$("scanner").value,output_dir:$("folder").value});$("note").textContent=t("restarting");setTimeout(()=>location.reload(),20000)}catch(e){$("note").textContent=t("failed");$("save").disabled=false}};
+L=L==="zh"||L==="en"?L:null;draw();if(!S)L=(()=>{try{return localStorage.getItem("ds560-lang")}catch(e){return null}})();
+refresh();setInterval(()=>{if(!document.hidden)refresh()},4000);
+</script>
+</body>
+</html>

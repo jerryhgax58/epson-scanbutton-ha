@@ -14,6 +14,8 @@ from pathlib import Path
 
 from finder import AUTO, find_scanners, home_networks, is_scanner
 from i18n import level, set_language, t, translate
+from state import State
+from web import serve
 from worker import Worker, check_target
 
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
@@ -69,15 +71,19 @@ def ha_language() -> str:
         return ""
 
 
-def search_scanner() -> str | None:
-    """Look for the scanner on the networks of the Home Assistant machine."""
+def search_all() -> list[str]:
+    """EPSON scanners on the networks of the Home Assistant machine."""
     try:
         info = json.loads(call_api("network/info", base=SUPERVISOR))["data"]
     except (OSError, KeyError, ValueError):
         info = {}
     networks = home_networks(info)
     log.info(t("searching", ", ".join(networks) or "?"))
-    found = find_scanners(networks)
+    return find_scanners(networks)
+
+
+def search_scanner() -> str | None:
+    found = search_all()
     if len(found) > 1:
         log.warning(t("many_scanners", ", ".join(found)))
     return found[0] if found else None
@@ -111,6 +117,27 @@ def make_notify(opt: dict):
     return notify
 
 
+def apply_settings(changes: dict) -> None:
+    """Save settings chosen on the sidebar page and restart this app."""
+    try:
+        options = json.loads((DATA / "options.json").read_text(encoding="utf-8"))
+        call_api("addons/self/options", {"options": {**options, **changes}}, base=SUPERVISOR)
+        call_api("addons/self/restart", {}, base=SUPERVISOR)
+    except (OSError, KeyError, ValueError) as exc:
+        log.error(t("settings_failed", exc))
+
+
+class PageLog(logging.Handler):
+    """Copies log lines to the sidebar page."""
+
+    def __init__(self, state: State) -> None:
+        super().__init__()
+        self.state = state
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.state.log(self.format(record).split("\n")[0])
+
+
 class Formatter(logging.Formatter):
     """Same look as the translated daemon lines."""
 
@@ -125,14 +152,18 @@ class Formatter(logging.Formatter):
 def main() -> int:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(Formatter())
-    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    state = State(DATA)
+    page_log = PageLog(state)
+    page_log.setFormatter(Formatter())
+    logging.basicConfig(level=logging.INFO, handlers=[handler, page_log])
     opt = json.loads((DATA / "options.json").read_text(encoding="utf-8"))
+    opt["scanner_setting"] = opt["scanner_host"].strip()
     choice = opt["log_language"]
     set_language(choice, ha_language() if choice == "auto" else "")
     opt["ocr_language"] = ocr_codes(opt["ocr_languages"] + opt["more_ocr_languages"])
     opt["dpi"], opt["scan_dpi"] = quality(opt["scan_quality"])
     notify = make_notify(opt)
-    worker = Worker(DATA, opt, notify)
+    worker = Worker(DATA, opt, notify, state)
     config = DATA / "daemon.toml"
 
     if opt["test_mode"]:
@@ -144,6 +175,10 @@ def main() -> int:
     except OSError as exc:
         log.warning(t("target_bad", exc))
     threading.Thread(target=worker.run, daemon=True).start()
+    try:
+        serve(state, opt, search_all, apply_settings)
+    except OSError as exc:  # scanning works without the page
+        log.error(t("page_failed", exc))
 
     child: subprocess.Popen | None = None
 
@@ -160,7 +195,9 @@ def main() -> int:
 
     auto = opt["scanner_host"].strip().lower() in AUTO
     if auto:
+        state.scanner = "searching"
         opt["scanner_host"] = locate_scanner()
+    state.scanner, state.address = "starting", opt["scanner_host"]
     config.write_text(daemon_toml(opt, worker.inbox), encoding="utf-8")
     away = threading.Event()
 
@@ -174,7 +211,7 @@ def main() -> int:
             host = search_scanner()
             if host and host != opt["scanner_host"]:
                 log.info(t("moved", host))
-                opt["scanner_host"] = host
+                opt["scanner_host"] = state.address = host
                 (DATA / "scanner_address").write_text(host)
                 config.write_text(daemon_toml(opt, worker.inbox), encoding="utf-8")
                 away.clear()
@@ -192,11 +229,18 @@ def main() -> int:
         for line in child.stdout:
             if "Scanner nicht erreichbar" in line:
                 away.set()
+                state.scanner = "away"
             elif "Sitzung offen" in line:
                 away.clear()
+                state.scanner = "ready"
+            elif "Scan-Knopf gedrückt" in line and not opt["test_mode"]:
+                state.scanner = "scanning"
+            elif any(w in line for w in ("Scan fertig", "Scan abgebrochen", "Scan ohne Seiten")):
+                state.scanner = "ready"
             text, cancelled = translate(line.rstrip())
             if text is not None:
                 print(text, flush=True)
+                state.log(text)
             if cancelled:
                 notify(t("cancel_title"), t("cancel_body", cancelled))
         log.error(t("daemon_stopped", child.wait()))
