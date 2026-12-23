@@ -2,10 +2,10 @@
 configuration:
   scanner_host:
     name: EPSON 掃描器 IP 地址 EPSON scanner IP address
-    description: 保留 auto，App 便會自動在家中網絡尋找掃描器。如找不到或找錯裝置，請填寫 IP 地址，例如 192.168.1.50。尚未連接 Wi-Fi？請先看「資訊」（Info）分頁。 Keep auto and the app finds the scanner on your home network. If that fails or finds the wrong device, enter its IP address, for example 192.168.1.50. Not on Wi-Fi yet? See the Info tab first.
+    description: 一般保留 auto 即可，App 會自動尋找。想從選單選擇？請開啟側邊欄的 DS-560 Scan 頁面，或按「資訊」分頁的「開啟網頁介面」。也可在此填寫 IP 地址，例如 192.168.1.50。 Keep auto and the app finds it. Prefer a menu? Open the DS-560 Scan page in the sidebar, or press Open web UI on the Info tab. You can also type an IP address here, for example 192.168.1.50.
   output_dir:
     name: PDF 儲存位置 Where to save PDFs
-    description: 保留 auto，App 便會使用您在「設定 > 系統 > 儲存空間」加入的 NAS（用途須為「分享」）。如有多個，請填寫名稱，例如 scans。 Keep auto to use the NAS you added in Settings > System > Storage with usage Share. If you have several, enter the name, for example scans.
+    description: 一般保留 auto 即可，App 會使用您加入的 NAS。如有多個 NAS，請到 DS-560 Scan 頁面從選單選擇，或在此填寫名稱，例如 scans。 Keep auto to use the NAS you added. If you have several, choose one from the menu on the DS-560 Scan page, or type its name here, for example scans.
   test_mode:
     name: 測試模式 Test mode
     description: 首次設定時開啟：按下按鈕只會寫入記錄，不會掃描。確認有反應後請關閉。 Turn on for the first setup. Button presses are only logged, nothing is scanned. Turn off once the button works.

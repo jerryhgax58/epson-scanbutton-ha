@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- The Configuration tab says where to find the menus for scanner and NAS
+
 ## 0.5.0
 
 - Page in the Home Assistant sidebar: status, recent scans, and menus to choose the scanner and NAS
