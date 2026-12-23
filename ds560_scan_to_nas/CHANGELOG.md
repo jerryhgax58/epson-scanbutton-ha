@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- Wi-Fi setup and finding the EPSON scanner IP address now come first
+
 ## 0.3.6
 
 - Every setting is explained in Chinese and English

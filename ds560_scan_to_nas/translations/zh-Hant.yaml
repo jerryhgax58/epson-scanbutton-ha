@@ -1,8 +1,8 @@
 # Both languages are shown on purpose. Keep en.yaml and zh-Hant.yaml identical.
 configuration:
   scanner_host:
-    name: 掃描器 IP 地址 Scanner IP address
-    description: 掃描器在家中網絡的地址，例如 192.168.1.50。請在路由器的裝置清單尋找 DS-560 或 EPSON，並設定固定 IP，以免地址日後改變。 The scanner's address on your home network, for example 192.168.1.50. Look for DS-560 or EPSON in your router's device list, and give it a fixed IP so the address never changes.
+    name: EPSON 掃描器 IP 地址 EPSON scanner IP address
+    description: EPSON 掃描器在家中網絡的地址，例如 192.168.1.50。請在路由器的裝置清單尋找 DS-560 或 EPSON，並設定固定 IP，以免地址日後改變。尚未連接 Wi-Fi？請先看「資訊」（Info）分頁。 The EPSON scanner's address on your home network, for example 192.168.1.50. Look for DS-560 or EPSON in your router's device list, and give it a fixed IP so the address never changes. Not on Wi-Fi yet? See the Info tab first.
   output_dir:
     name: PDF 儲存位置 Where to save PDFs
     description: 先在「設定 > 系統 > 儲存空間」加入 NAS，用途選「分享」。如名稱是 scans，這裏便填 /share/scans。 First add your NAS in Settings > System > Storage with usage Share. If you named it scans, enter /share/scans here.

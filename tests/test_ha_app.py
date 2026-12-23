@@ -158,7 +158,8 @@ def test_main_starts_and_stops(tmp_path):
 def test_app_page_has_instructions():
     """Home Assistant shows README.md on the Info tab and DOCS.md on the Documentation tab."""
     readme = (APP / "README.md").read_text(encoding="utf-8")
-    assert "### Set up" in readme and "## 設定" in readme
+    assert "### Set up the app" in readme and "## 設定 App" in readme
+    assert readme.index("AP mode") < readme.index("## 設定 App")
     assert (APP / "DOCS.md").read_text(encoding="utf-8") == readme
 
 
