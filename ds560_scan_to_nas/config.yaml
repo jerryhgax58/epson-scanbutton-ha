@@ -1,5 +1,5 @@
 name: DS-560 Scan to NAS
-version: "0.3.0"
+version: "0.3.1"
 slug: ds560_scan_to_nas
 description: Press the button on an Epson DS-560 and get a searchable PDF on your NAS
 url: https://github.com/jerryhgax58/epson-scanbutton-ha

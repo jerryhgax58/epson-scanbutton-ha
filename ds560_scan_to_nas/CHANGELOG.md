@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Instructions are back on the Info tab, in English and Chinese
+
 ## 0.3.0
 
 - First public version

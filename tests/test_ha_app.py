@@ -153,3 +153,10 @@ def test_main_starts_and_stops(tmp_path):
     proc.terminate()
     assert proc.wait(12) == 0
     assert (tmp_path / "stopped").exists()
+
+
+def test_app_page_has_instructions():
+    """Home Assistant shows README.md on the Info tab and DOCS.md on the Documentation tab."""
+    readme = (APP / "README.md").read_text(encoding="utf-8")
+    assert "## Set up" in readme and "### 設定" in readme
+    assert (APP / "DOCS.md").read_text(encoding="utf-8") == readme
