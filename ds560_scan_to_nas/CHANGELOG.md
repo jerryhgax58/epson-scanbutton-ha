@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Chinese texts now use Hong Kong written Chinese
+
 ## 0.3.2
 
 - Credit to the original author on the Info tab

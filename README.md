@@ -1,6 +1,6 @@
 # DS-560 Scan to NAS
 
-[跳去中文說明](#中文說明)
+[中文說明](#中文說明)
 
 > **Credit:** built on [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton) by [Stefan Bogdanski](https://github.com/bogdanskistefan).
 > He worked out how the scanner talks over Wi-Fi and wrote the program that does it.
@@ -75,64 +75,59 @@ Not affiliated with Seiko Epson.
 
 ## 中文說明
 
-> **鳴謝原作者：** 呢個項目建基於 [Stefan Bogdanski](https://github.com/bogdanskistefan) 嘅 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。
-> 佢研究出 scanner 點樣經 Wi-Fi 通訊，亦寫咗負責通訊嘅程式。
-> 呢個 fork 喺佢嘅成果上面，加咗 Home Assistant App、OCR 同頁面整理。
+> **鳴謝原作者：** 本項目建基於 [Stefan Bogdanski](https://github.com/bogdanskistefan) 的 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。
+> 他研究出掃描器如何透過 Wi-Fi 通訊，並編寫了負責通訊的程式。
+> 本項目在他的成果上，加入 Home Assistant App、OCR 及頁面整理功能。
 
-俾 Epson DS-560 用嘅 Home Assistant App。撳一下 scanner 個掣，可以搜尋嘅 PDF 就會自動入 NAS，唔使開電腦。
+這是專為 Epson DS-560 文件掃描器而設的 Home Assistant App。按下掃描器的按鈕，可搜尋的 PDF 便會自動存入 NAS，無須開啟電腦。
 
-Epson 自己嘅軟件要電腦開住 Epson Scan，先收到 Wi-Fi 撳掣。呢個 App 就係代替嗰部電腦。
+使用 Epson 自家軟件時，電腦必須開啟 Epson Scan，才能透過 Wi-Fi 接收按鈕訊號。本 App 取代了那部電腦。
 
-### 有咩功能
+### 功能
 
-- 經 Wi-Fi 接收 scanner 撳掣
-- 雙面 scan，自動刪走白頁
-- 自動執正同轉返正方向
-- OCR 支援 11 種語言，全部喺你自己部機處理
-- NAS 熄咗都可以 scan，恢復之後自動補存
-- 出錯會喺 Home Assistant 或者手機通知你
+- 透過 Wi-Fi 接收掃描器的按鈕訊號
+- 雙面掃描，自動移除空白頁
+- 自動校正傾斜及轉正頁面
+- OCR 支援 11 種語言，全部在您自己的裝置上處理
+- NAS 關機時仍可掃描，恢復後自動補存
+- 出現問題時，會在 Home Assistant 或手機上通知您
 
-### 需要咩
+### 所需設備
 
-- 一部連咗 Wi-Fi、有固定 IP 嘅 Epson DS-560
-- 行 Home Assistant OS 嘅 64 位元機（amd64 或 aarch64）
-- NAS 或者共享資料夾
+- 一部已連接 Wi-Fi 並設定固定 IP 的 Epson DS-560
+- 運行 Home Assistant OS 的 64 位元裝置（amd64 或 aarch64）
+- NAS 或共用資料夾
 
-其他 Epson 型號未試過。
+其他 Epson 型號尚未測試。
 
 ### 安裝
 
 [![加入 repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjerryhgax58%2Fepson-scanbutton-ha)
 
-1. 撳上面個掣，或者喺「設定 > Apps > App store > 選單 > Repositories」加入呢個 repository 嘅網址。
-2. 安裝 **DS-560 Scan to NAS**。Home Assistant 會喺你部機即場建立，要等一陣。
-3. 喺儲存空間加入 NAS，用途揀「分享」。
-4. 填 scanner 嘅 IP 同 PDF 儲存位置，例如 `/share/` 加上你改嘅儲存空間名。
-5. 揀文件用咩語言，開測試模式，啟動 App。
-6. 記錄出現「收到撳掣」之後，熄測試模式，再重新啟動。
-
-放紙：有字嗰面向下，頂部先入。
+1. 按上方按鈕，或在「設定 > Apps > App store > 選單 > Repositories」加入本 repository 的網址。
+2. 安裝 **DS-560 Scan to NAS**。Home Assistant 會在您的裝置上即時建立程式，需要一些時間。
+3. 按照 App 內「說明文件」（Documentation）分頁的步驟設定。
 
 ### 限制
 
-- 夾紙或者兩張紙黐埋，成疊要重新 scan。
-- 單據等細紙會連埋闊邊。
-- Scanner 同一時間只可以連一個程式，所以要閂咗所有電腦嘅 Epson Scan 2。
-- 作者只用一部 scanner 試過。頭幾次要核對 PDF，先好掉正本。
+- 卡紙或兩張紙黏在一起時，整疊文件須重新掃描。
+- 頁面會保留進紙器的完整闊度，因此單據等細小文件會有較闊的白邊。
+- 掃描器同一時間只能連接一個程式，請關閉所有電腦上的 Epson Scan 2。
+- 維護者只用一部掃描器測試過。請先核對最初幾次的 PDF，再棄置正本。
 
-### 私隱同安全
+### 私隱與保安
 
-- Scan 唔會離開你屋企網絡。App 只會連 scanner、你嘅儲存空間同 Home Assistant。
-- 未處理過嘅原檔會喺 Home Assistant 保留 30 日，冇加密，日數可以改。佢哋唔會放入 Home Assistant 備份。
-- Scanner 本身嘅網絡協定冇密碼、冇加密，請放喺你信得過嘅網絡。
-- 報告問題時，唔好貼真實文件。
+- 掃描檔不會離開您的網絡。App 只會連接掃描器、您的儲存空間及 Home Assistant。
+- 未經處理的原始檔案會在 Home Assistant 保留 30 日，沒有加密，日數可以更改。這些檔案不會納入 Home Assistant 備份。
+- 掃描器本身的網絡協定沒有密碼，也沒有加密，請將它放在您信任的網絡。
+- 回報問題時，請勿上載真實文件。
 
 ### 鳴謝
 
-呢個項目 fork 自 Stefan Bogdanski 嘅
-[epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)，最難嘅 scanner 通訊部分係佢寫。
-佢個程式亦可以唔經 Home Assistant 獨立使用，睇 [docs/daemon.md](docs/daemon.md)。
-OCR 用 [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) 同
-[Tesseract](https://github.com/tesseract-ocr/tesseract)。
+本項目分支自 Stefan Bogdanski 的
+[epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。
+他的程式在本 App 內原封不動地運行，亦可脫離 Home Assistant 獨立使用，詳見 [docs/daemon.md](docs/daemon.md)。
+OCR 由 [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) 及
+[Tesseract](https://github.com/tesseract-ocr/tesseract) 處理。
 
-用 [Apache License 2.0](LICENSE) 授權，詳情睇 [NOTICE](NOTICE)。同 Seiko Epson 冇關係。
+以 [Apache License 2.0](LICENSE) 授權，詳見 [NOTICE](NOTICE)。本項目與 Seiko Epson 無關。

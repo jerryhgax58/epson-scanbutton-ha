@@ -2,7 +2,7 @@
 
 Press the button on the scanner. A searchable PDF appears in your folder.
 
-[中文說明喺下面](#中文說明)
+[中文說明](#中文說明)
 
 ## Set up
 
@@ -42,37 +42,37 @@ The program that talks to the scanner is [epson-scanbutton](https://github.com/b
 
 ## 中文說明
 
-撳一下 scanner 個掣，可以搜尋嘅 PDF 就會自動入你嘅資料夾。
+按下掃描器的按鈕，可搜尋的 PDF 便會自動存入您的資料夾。
 
 ### 設定
 
-1. 閂咗所有電腦嘅 Epson Scan 2。Scanner 同一時間只可以連一個程式。
-2. Scanner 背後個掣撥去 Wi-Fi，再喺路由器幫佢設固定 IP。
-3. 喺「設定 > 系統 > 儲存空間 > 加入儲存空間」加入 NAS，用途揀「分享」（Share）。
-4. 喺「設定」（Configuration）分頁填 scanner 嘅 IP 同 PDF 儲存位置。
-   儲存空間叫 `scans`，位置就係 `/share/scans`。
-5. 揀文件用咩語言，開「測試模式」，儲存之後啟動 App。
-6. 開「記錄」（Log）分頁，等到「已連接 scanner」，再撳 scanner 個掣。
-7. 見到「收到撳掣」，就熄咗「測試模式」，儲存再重新啟動。
+1. 關閉所有電腦上的 Epson Scan 2。掃描器同一時間只能連接一個程式。
+2. 將掃描器背面的開關撥至 Wi-Fi，並在路由器為它設定固定 IP。
+3. 在「設定 > 系統 > 儲存空間 > 加入儲存空間」加入 NAS，用途選擇「分享」（Share）。
+4. 在「設定」（Configuration）分頁，填寫掃描器的 IP 地址及 PDF 儲存位置。
+   如儲存空間名為 `scans`，位置便是 `/share/scans`。
+5. 選擇文件使用的語言，開啟「測試模式」，儲存後啟動 App。
+6. 開啟「記錄」（Log）分頁，待出現「已連接掃描器」，再按下掃描器的按鈕。
+7. 出現「已按下按鈕」後，關閉「測試模式」，儲存並重新啟動。
 
 ### 日常使用
 
-- 有字嗰面向下，頂部先入，再撳掣。
-- NAS 熄咗都可以 scan，恢復之後會自動補存。
-- OCR 失敗都會儲存個 PDF，只係冇得搜尋文字。
-- 夾紙或者兩張紙黐埋，成疊要重新 scan。
-- 頭幾次要核對 PDF，先好掉正本。
+- 文字面向下，頁頂先進紙，然後按下按鈕。
+- NAS 關機時仍可掃描，恢復後會自動補存。
+- 即使 OCR 失敗，PDF 仍會儲存，只是無法搜尋文字。
+- 卡紙或兩張紙黏在一起時，須重新掃描整疊文件。
+- 請先核對最初幾次的 PDF，再棄置正本。
 
-### 撳掣冇反應
+### 按下按鈕沒有反應
 
-1. 睇記錄有冇「已連接 scanner」。
-2. 確認冇電腦開住 Epson Scan 2。
-3. 熄咗 scanner 再開，等 1 分鐘。
+1. 查看記錄有否顯示「已連接掃描器」。
+2. 確認沒有電腦正在使用 Epson Scan 2。
+3. 關閉掃描器再開啟，等候 1 分鐘。
 
-### 原檔
+### 原始檔案
 
-未處理過嘅原檔會保留 30 日，唔會放入 Home Assistant 備份。移除呢個 App 會一齊刪走。
+未經處理的原始檔案會保留 30 日，不會納入 Home Assistant 備份。移除本 App 時會一併刪除。
 
 ### 鳴謝
 
-同 scanner 通訊嘅程式，係 Stefan Bogdanski 寫嘅 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。
+負責與掃描器通訊的程式，是 Stefan Bogdanski 編寫的 [epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton)。

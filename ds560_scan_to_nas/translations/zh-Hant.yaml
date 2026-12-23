@@ -1,44 +1,44 @@
 configuration:
   scanner_host:
-    name: Scanner 嘅 IP 地址
-    description: 先喺路由器幫 scanner 設固定 IP，例如 192.168.1.50。
+    name: 掃描器的 IP 地址
+    description: 請先在路由器為掃描器設定固定 IP，例如 192.168.1.50。
   output_dir:
     name: PDF 儲存位置
-    description: 喺「設定 > 系統 > 儲存空間」加咗 NAS 之後，位置就係 /share/ 加上你改嘅名。
+    description: 在「設定 > 系統 > 儲存空間」加入 NAS 後，位置便是 /share/ 加上您為它取的名稱。
   test_mode:
     name: 測試模式
-    description: 開咗之後，撳掣只會寫喺記錄度，唔會 scan。平時要關。
+    description: 開啟後，按下按鈕只會寫入記錄，不會掃描。平時請關閉。
   resolution:
     name: 清晰度（dpi）
-    description: 一般文件用 300。相片先用 600，檔案會大好多。
+    description: 一般文件選 300。相片才需要 600，檔案會大很多。
   scan_color:
     name: 顏色
-    description: color 係彩色，gray 係灰階，black_white 係黑白。
+    description: color 是彩色，gray 是灰階，black_white 是黑白。
   duplex:
-    name: 雙面 scan
+    name: 雙面掃描
   detect_stuck_pages:
-    name: 兩張紙黐埋就停
-    description: 建議開。即刻停低，以免漏咗頁，之後成疊要重新 scan。Scan 信封、摺紙或者有貼紙嘅文件時先關。
+    name: 兩張紙黏在一起時停止
+    description: 建議開啟。掃描會立即停止，以免漏頁，之後須重新掃描整疊文件。掃描信封、摺疊的紙張或有貼紙的文件時才需要關閉。
   ocr:
-    name: PDF 可以搜尋文字（OCR）
+    name: PDF 可搜尋文字（OCR）
   ocr_languages:
-    name: 文件用咩語言
-    description: 只揀需要嘅。每加一種語言，OCR 就會慢啲。
+    name: 文件使用的語言
+    description: 只選擇需要的語言。語言越多，OCR 越慢。
   deskew:
-    name: 自動執正斜咗嘅紙
+    name: 自動校正傾斜頁面
   rotate_pages:
-    name: 自動轉返正方向
+    name: 自動轉正頁面方向
   skip_blank_pages:
-    name: 自動刪走白頁
+    name: 自動移除空白頁
   blank_threshold:
-    name: 白頁標準（%）
-    description: 深色部分少過呢個數，就當係白頁。有字嘅頁被刪走就調低。
+    name: 空白頁標準（%）
+    description: 深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被移除，請調低數值。
   keep_originals_days:
-    name: 原檔保留幾多日
-    description: 未處理過嘅原檔會留喺 Home Assistant，過咗日數就自動刪除。
+    name: 原始檔案保留日數
+    description: 未經處理的原始檔案會存放在 Home Assistant，到期後自動刪除。
   notify_service:
     name: 手機通知
-    description: 出錯時通知邊部手機，例如 mobile_app_my_phone。留空就只喺 Home Assistant 顯示。
+    description: 出現問題時通知哪一部手機，例如 mobile_app_my_phone。留空則只在 Home Assistant 顯示。
   log_language:
     name: 記錄語言
-    description: auto 會跟 Home Assistant 嘅語言。
+    description: auto 會跟隨 Home Assistant 的語言。
