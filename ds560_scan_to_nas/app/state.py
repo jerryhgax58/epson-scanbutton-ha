@@ -14,6 +14,10 @@ class State:
         self.lock = threading.Lock()
         self.scanner = "starting"  # starting, searching, ready, scanning, away
         self.address = ""
+        self.test_mode = False
+        self.language = "auto"
+        self.processing = ""  # name of the scan in OCR, and when it began
+        self.processing_since = 0.0
         self.lines: deque[str] = deque(maxlen=60)
         try:
             self.scans = json.loads(self.file.read_text(encoding="utf-8"))[-20:]
@@ -23,6 +27,12 @@ class State:
     def log(self, line: str) -> None:
         with self.lock:
             self.lines.append(line)
+
+    def start_processing(self, name: str) -> None:
+        self.processing, self.processing_since = name, time.monotonic()
+
+    def stop_processing(self) -> None:
+        self.processing = ""
 
     def _save(self) -> None:
         self.file.write_text(json.dumps(self.scans, ensure_ascii=False), encoding="utf-8")
@@ -44,4 +54,7 @@ class State:
     def snapshot(self) -> dict:
         with self.lock:
             return {"scanner": self.scanner, "address": self.address,
+                    "test_mode": self.test_mode, "language": self.language,
+                    "processing": self.processing,
+                    "processing_seconds": int(time.monotonic() - self.processing_since),
                     "scans": self.scans[::-1], "log": list(self.lines)}

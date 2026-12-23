@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- All settings are now on the sidebar page, with menus and explanations in Chinese or English
+- The page shows a scan while it is being processed
+- OCR uses half of the processor cores, so long scans finish sooner
+
 ## 0.5.1
 
 - The Configuration tab says where to find the menus for scanner and NAS

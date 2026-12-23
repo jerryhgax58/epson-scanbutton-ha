@@ -117,14 +117,33 @@ def make_notify(opt: dict):
     return notify
 
 
-def apply_settings(changes: dict) -> None:
-    """Save settings chosen on the sidebar page and restart this app."""
-    try:
-        options = json.loads((DATA / "options.json").read_text(encoding="utf-8"))
-        call_api("addons/self/options", {"options": {**options, **changes}}, base=SUPERVISOR)
-        call_api("addons/self/restart", {}, base=SUPERVISOR)
-    except (OSError, KeyError, ValueError) as exc:
-        log.error(t("settings_failed", exc))
+class HomeAssistant:
+    """What the sidebar page needs from Home Assistant."""
+    search = staticmethod(search_all)
+
+    @staticmethod
+    def options() -> dict:
+        return json.loads((DATA / "options.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def phones() -> list[str]:
+        try:
+            domains = json.loads(call_api("services"))
+            names = next(d["services"] for d in domains if d["domain"] == "notify")
+            return sorted(n for n in names if n.startswith("mobile_app_"))
+        except (OSError, KeyError, ValueError, StopIteration):
+            return []
+
+    @staticmethod
+    def save(options: dict) -> None:
+        call_api("addons/self/options", {"options": options}, base=SUPERVISOR)
+
+    @staticmethod
+    def restart() -> None:
+        try:
+            call_api("addons/self/restart", {}, base=SUPERVISOR)
+        except (OSError, KeyError) as exc:
+            log.error(t("restart_failed", exc))
 
 
 class PageLog(logging.Handler):
@@ -157,7 +176,8 @@ def main() -> int:
     page_log.setFormatter(Formatter())
     logging.basicConfig(level=logging.INFO, handlers=[handler, page_log])
     opt = json.loads((DATA / "options.json").read_text(encoding="utf-8"))
-    opt["scanner_setting"] = opt["scanner_host"].strip()
+    state.test_mode = opt["test_mode"]
+    state.language = opt["log_language"]
     choice = opt["log_language"]
     set_language(choice, ha_language() if choice == "auto" else "")
     opt["ocr_language"] = ocr_codes(opt["ocr_languages"] + opt["more_ocr_languages"])
@@ -176,7 +196,7 @@ def main() -> int:
         log.warning(t("target_bad", exc))
     threading.Thread(target=worker.run, daemon=True).start()
     try:
-        serve(state, opt, search_all, apply_settings)
+        serve(state, HomeAssistant)
     except OSError as exc:  # scanning works without the page
         log.error(t("page_failed", exc))
 

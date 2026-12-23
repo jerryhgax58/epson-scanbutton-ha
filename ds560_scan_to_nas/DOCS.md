@@ -31,18 +31,16 @@ IP 地址是掃描器在家中網絡的「門牌」，例如 `192.168.1.50`。Ap
 ## 加入側邊欄
 
 在「資訊」（Info）分頁開啟 **Show in sidebar**，左側便會出現 **DS-560 Scan**。
-您可在這頁查看掃描器狀態及最近的掃描，並從選單選擇掃描器及 NAS。
+您可在這頁查看掃描器狀態及最近的掃描，並更改**全部設定**。
 如要調整位置，請長按側邊欄頂部的 Home Assistant 標題，再拖曳項目。
 
 ## 設定 App
 
 1. 關閉所有電腦上的 Epson Scan 2。掃描器同一時間只能連接一個程式。
 2. 在「設定 > 系統 > 儲存空間 > 加入儲存空間」加入 NAS，用途選擇「分享」（Share）。
-3. 在「設定」（Configuration）分頁，掃描器地址及儲存位置保留 `auto`，App 會自動尋找。
-   如有多個儲存空間，請填寫名稱，例如 `scans`。
-4. 剔選文件使用的語言，開啟「測試模式」，儲存後啟動 App。
-5. 開啟「記錄」（Log）分頁，待出現「已連接掃描器」，再按下掃描器的按鈕。
-6. 出現「已按下按鈕」後，關閉「測試模式」，儲存並重新啟動。
+3. 啟動 App，開啟側邊欄的 **DS-560 Scan**，待狀態顯示「準備就緒」。App 會自動尋找掃描器及 NAS。
+4. 如有多部掃描器或多個 NAS，請從選單選擇。剔選文件使用的語言，再按「儲存並重新啟動」。
+5. 放入一張紙，按下掃描器的按鈕。「最近的掃描」顯示「已存入 NAS」便完成。
 
 ## 日常使用
 
@@ -117,18 +115,16 @@ The IP address is where the scanner lives on your home network, for example `192
 ### Add it to the sidebar
 
 Turn on **Show in sidebar** on the **Info** tab. **DS-560 Scan** then appears on the left.
-The page shows the scanner status and recent scans, and has menus to choose the scanner and NAS.
+The page shows the scanner status and recent scans, and lets you change **every setting**.
 To move it, press and hold the Home Assistant title at the top of the sidebar, then drag the item.
 
 ### Set up the app
 
 1. Quit Epson Scan 2 on every computer. The scanner talks to one program at a time.
 2. Add your NAS in **Settings > System > Storage > Add storage** with usage **Share**.
-3. On the **Configuration** tab, keep `auto` for the scanner address and the save location. The app finds both.
-   If you have several storages, enter the name of one, for example `scans`.
-4. Tick the languages in your documents. Turn on **Test mode**, save and start the app.
-5. Open the **Log** tab, wait for `Connected`, then press the scanner button.
-6. When you see `Button pressed`, turn off **Test mode**, save and restart.
+3. Start the app, open **DS-560 Scan** in the sidebar and wait for `Ready`. The app finds the scanner and NAS by itself.
+4. If you have several scanners or NAS storages, choose from the menus. Tick the languages in your documents and press **Save and restart**.
+5. Load one sheet and press the button on the scanner. You are done when **Recent scans** says `Saved to NAS`.
 
 ### Everyday use
 

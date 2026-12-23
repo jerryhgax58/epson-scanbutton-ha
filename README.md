@@ -16,7 +16,7 @@
 - 雙面掃描，自動跳過空白頁
 - 自動校正傾斜及轉正頁面
 - 自動尋找掃描器及 NAS，無須輸入地址
-- 側邊欄頁面顯示掃描器狀態及最近的掃描，並提供選單選擇掃描器及 NAS
+- 側邊欄頁面顯示掃描器狀態及最近的掃描，並可更改全部設定
 - OCR 支援 11 種語言，全部在您自己的裝置上處理
 - NAS 關機時仍可掃描，恢復後自動補存
 - 出現問題時，會在 Home Assistant 或手機上通知您
@@ -106,7 +106,7 @@ open on a computer. This app takes over that job.
 - Scans both sides and skips blank pages
 - Straightens pages and turns them the right way up
 - Finds the scanner and your NAS by itself
-- Sidebar page with status, recent scans and menus to choose the scanner and NAS
+- Sidebar page with status, recent scans and every setting
 - Adds searchable text (OCR) in 11 languages, all on your own device
 - Holds on to scans while the NAS is off and saves them later
 - Tells you in Home Assistant or on your phone when something goes wrong

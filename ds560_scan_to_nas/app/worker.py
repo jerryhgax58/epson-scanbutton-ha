@@ -84,8 +84,13 @@ def shrink_images(path: Path, dpi: int, scanned_dpi: int) -> None:
         pdf.save(path)
 
 
+def ocr_jobs() -> int:
+    """Pages read at the same time: half of the processor cores, the rest stays with Home Assistant."""
+    return max(1, (os.cpu_count() or 1) // 2)
+
+
 def run_ocr(src: Path, dst: Path, opt: dict) -> None:
-    cmd = ["nice", "-n", "15", "ocrmypdf", "--quiet", "--jobs", "1", "--output-type", "pdf",
+    cmd = ["nice", "-n", "15", "ocrmypdf", "--quiet", "--jobs", str(ocr_jobs()), "--output-type", "pdf",
            "--optimize", "1", "--tesseract-timeout", "180", "-l", opt["ocr_language"]]
     if opt["deskew"]:
         cmd.append("--deskew")
@@ -217,8 +222,14 @@ class Worker:
 
     def step(self) -> None:
         for raw in sorted(self.inbox.glob("scan_*.pdf")):
-            self.process(raw)
-            self.deliver_all()
+            if self.state:
+                self.state.start_processing(raw.name)
+            try:
+                self.process(raw)
+                self.deliver_all()
+            finally:
+                if self.state:
+                    self.state.stop_processing()
         self.deliver_all()
 
     def run(self) -> None:

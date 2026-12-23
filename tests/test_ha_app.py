@@ -21,6 +21,7 @@ sys.path.insert(0, str(APP / "app"))
 import finder  # noqa: E402
 import i18n  # noqa: E402
 import main  # noqa: E402
+import settings  # noqa: E402
 import state as page_state  # noqa: E402
 import web  # noqa: E402
 import worker  # noqa: E402
@@ -143,7 +144,8 @@ def test_unmounted_nas_is_refused(tmp_path):
 
 def test_main_starts_and_stops(tmp_path):
     """Runs main.py with a stand-in for the scan daemon."""
-    for name in ("main.py", "worker.py", "i18n.py", "finder.py", "state.py", "web.py", "page.html"):
+    for name in ("main.py", "worker.py", "i18n.py", "finder.py", "state.py", "web.py", "page.html",
+                 "settings.py", "fields.json"):
         shutil.copy(APP / "app" / name, tmp_path)
     (tmp_path / "ds560").mkdir()
     (tmp_path / "ds560/__init__.py").touch()
@@ -246,31 +248,59 @@ def call(server, path, body=None, kind="application/json"):
         return exc.code, b""
 
 
+def test_page_offers_every_setting():
+    """The sidebar page and the Configuration tab must have the same settings and choices."""
+    assert [f["key"] for f in settings.FIELDS if f["key"] not in CONFIG["schema"]] == []
+    assert len(settings.FIELDS) == len(CONFIG["schema"])
+    for field in settings.FIELDS:
+        rule = CONFIG["schema"][field["key"]]
+        rule = rule[0].rstrip("?") if isinstance(rule, list) else rule
+        if field["kind"] in ("choice", "multi"):
+            assert [c["value"] for c in field["choices"]] == rule[5:-1].split("|")
+        elif field["kind"] == "number":
+            assert rule.endswith(f"({field['min']},{field['max']})")
+        elif field["kind"] == "bool":
+            assert rule == "bool"
+    assert settings.problems(CONFIG["options"], CONFIG["options"], []) == []
+
+
 def test_sidebar_page(tmp_path, monkeypatch):
     monkeypatch.setattr(web, "find_storage", lambda: [Path("/share/scans")])
     state = page_state.State(tmp_path)
     state.add_scan("scan_1.pdf", 2, 1, True)
     state.mark_saved("scan_1.pdf")
+    state.start_processing("scan_2.pdf")
+    assert state.snapshot()["processing"] == "scan_2.pdf"
+    state.stop_processing()
+    assert state.snapshot()["processing"] == ""
     assert page_state.State(tmp_path).scans[0]["saved"]  # survives a restart
-    opt = {**CONFIG["options"], "scanner_setting": "auto"}
-    saved, done = [], threading.Event()
 
-    def apply(changes):
-        saved.append(changes)
-        done.set()
-    server = web.serve(state, opt, lambda: ["192.0.2.5"], apply, port=0, allowed="127.0.0.1")
+    class Fake:
+        saved, restarted = [], threading.Event()
+        search = staticmethod(lambda: ["192.0.2.5"])
+        options = staticmethod(lambda: CONFIG["options"])
+        phones = staticmethod(lambda: ["mobile_app_x"])
+        save = saved.append
+        restart = restarted.set
+    server = web.serve(state, Fake, port=0, allowed="127.0.0.1")
     assert b"<main>" in call(server, "/")[1]
-    status = json.loads(call(server, "/api/status")[1])
-    assert status["storages"] == ["scans"] and status["scans"][0]["pages"] == 2
+    assert json.loads(call(server, "/api/status")[1])["scans"][0]["pages"] == 2
+    page = json.loads(call(server, "/api/settings")[1])
+    assert page["storages"] == ["scans"] and page["phones"] == ["mobile_app_x"]
     assert json.loads(call(server, "/api/search", b"{}")[1]) == {"found": ["192.0.2.5"]}
-    good = b'{"scanner_host": "192.0.2.5", "output_dir": "scans"}'
-    assert call(server, "/api/settings", good, "text/plain")[0] == 415
-    for bad in (b'{"scanner_host": "x; rm"}', b'{"output_dir": "/etc"}', b"{"):
-        assert call(server, "/api/settings", bad)[0] == 400
-    assert not saved
-    assert call(server, "/api/settings", good)[0] == 200
-    assert done.wait(5) and saved == [{"scanner_host": "192.0.2.5", "output_dir": "scans"}]
+    good = {"scanner_host": "192.0.2.5", "output_dir": "scans", "duplex": False,
+            "keep_originals_days": 90, "ocr_languages": ["English"], "notify_service": "mobile_app_x"}
+    assert call(server, "/api/settings", json.dumps(good).encode(), "text/plain")[0] == 415
+    for bad in ({}, {"scanner_host": "x; rm"}, {"output_dir": "/etc"}, {"duplex": "yes"},
+                {"keep_originals_days": 0}, {"keep_originals_days": 1.5}, {"blank_threshold": True},
+                {"scan_color": "blue"}, {"ocr_languages": ["Klingon"]}, {"ocr_languages": []},
+                {"notify_service": "a/b"}, {"unknown": 1}):
+        assert call(server, "/api/settings", json.dumps(bad).encode())[0] == 400, bad
+    assert call(server, "/api/settings", b"[1]")[0] == 400
+    assert not Fake.saved
+    assert call(server, "/api/settings", json.dumps(good).encode())[0] == 200
+    assert Fake.saved == [{**CONFIG["options"], **good}] and Fake.restarted.wait(5)
     server.shutdown()
-    stranger = web.serve(state, opt, list, apply, port=0)
+    stranger = web.serve(state, Fake, port=0)
     assert call(stranger, "/api/status")[0] == 403
     stranger.shutdown()

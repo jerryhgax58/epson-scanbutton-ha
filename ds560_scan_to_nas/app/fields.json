@@ -1,0 +1,344 @@
+[
+ {
+  "key": "scanner_host",
+  "group": "connect",
+  "kind": "scanner",
+  "name": {
+   "zh": "EPSON 掃描器",
+   "en": "EPSON scanner"
+  },
+  "help": {
+   "zh": "一般選「自動尋找」。如有多部，請先按「尋找掃描器」。",
+   "en": "Find automatically suits most homes. If you have several, press Find scanners first."
+  }
+ },
+ {
+  "key": "output_dir",
+  "group": "connect",
+  "kind": "folder",
+  "name": {
+   "zh": "PDF 儲存位置",
+   "en": "Where to save PDFs"
+  },
+  "help": {
+   "zh": "您在「設定 > 系統 > 儲存空間」加入的 NAS，用途須為「分享」。",
+   "en": "The NAS you added in Settings > System > Storage with usage Share."
+  }
+ },
+ {
+  "key": "scan_quality",
+  "group": "scan",
+  "kind": "choice",
+  "name": {
+   "zh": "清晰度",
+   "en": "Sharpness"
+  },
+  "help": {
+   "zh": "數值越高越清晰，但檔案越大、處理越慢。選 400 或 600 時，每次建議不超過 20 張紙。",
+   "en": "Higher is sharper, but files get larger and slower. At 400 or 600, scan at most about 20 sheets at a time."
+  },
+  "choices": [
+   {
+    "value": "200 dpi - 收據、一般存檔，檔案較小 Receipts, small files",
+    "zh": "200 dpi：收據、一般存檔",
+    "en": "200 dpi: receipts, everyday filing"
+   },
+   {
+    "value": "300 dpi - 一般文件（建議）Documents (recommended)",
+    "zh": "300 dpi：一般文件（建議）",
+    "en": "300 dpi: documents (recommended)"
+   },
+   {
+    "value": "400 dpi - 細字、圖則 Small print, drawings",
+    "zh": "400 dpi：細字、圖則",
+    "en": "400 dpi: small print, drawings"
+   },
+   {
+    "value": "600 dpi - 相片、需要放大的文件 Photos, enlargements",
+    "zh": "600 dpi：相片、需要放大的文件",
+    "en": "600 dpi: photos, enlargements"
+   }
+  ]
+ },
+ {
+  "key": "scan_color",
+  "group": "scan",
+  "kind": "choice",
+  "name": {
+   "zh": "顏色",
+   "en": "Color"
+  },
+  "help": {
+   "zh": "黑白的檔案最小，但會失去印章及螢光筆的顏色。",
+   "en": "Black and white gives the smallest files, but loses the color of stamps and highlighters."
+  },
+  "choices": [
+   {
+    "value": "color",
+    "zh": "彩色（建議）",
+    "en": "Color (recommended)"
+   },
+   {
+    "value": "gray",
+    "zh": "灰階",
+    "en": "Gray"
+   },
+   {
+    "value": "black_white",
+    "zh": "黑白",
+    "en": "Black and white"
+   }
+  ]
+ },
+ {
+  "key": "duplex",
+  "group": "scan",
+  "kind": "bool",
+  "name": {
+   "zh": "雙面掃描",
+   "en": "Scan both sides"
+  },
+  "help": {
+   "zh": "空白的背面會由「自動跳過空白頁」處理。",
+   "en": "Skip blank pages takes care of empty back sides."
+  }
+ },
+ {
+  "key": "detect_stuck_pages",
+  "group": "scan",
+  "kind": "bool",
+  "name": {
+   "zh": "兩張紙黏在一起時停止",
+   "en": "Stop when two sheets stick together"
+  },
+  "help": {
+   "zh": "建議開啟，以免漏頁。掃描信封、摺疊的紙張或有貼紙的文件時才關閉。",
+   "en": "Recommended, so that no page is missed. Turn off only for envelopes, folded paper or pages with stickers."
+  }
+ },
+ {
+  "key": "skip_blank_pages",
+  "group": "pages",
+  "kind": "bool",
+  "name": {
+   "zh": "自動跳過空白頁",
+   "en": "Skip blank pages"
+  },
+  "help": {
+   "zh": "空白頁不會放入 PDF。",
+   "en": "Blank pages are left out of the PDF."
+  }
+ },
+ {
+  "key": "blank_threshold",
+  "group": "pages",
+  "kind": "number",
+  "name": {
+   "zh": "空白頁標準（%）",
+   "en": "Blank page limit (%)"
+  },
+  "help": {
+   "zh": "一般無須更改。如有文字的頁面被跳過，請調低數值。",
+   "en": "Usually no need to change. Lower it if a page with text was skipped."
+  },
+  "min": 0,
+  "max": 5,
+  "step": 0.01
+ },
+ {
+  "key": "deskew",
+  "group": "pages",
+  "kind": "bool",
+  "name": {
+   "zh": "自動校正傾斜頁面",
+   "en": "Straighten crooked pages"
+  },
+  "help": {
+   "zh": "",
+   "en": ""
+  }
+ },
+ {
+  "key": "rotate_pages",
+  "group": "pages",
+  "kind": "bool",
+  "name": {
+   "zh": "自動轉正頁面方向",
+   "en": "Turn pages the right way up"
+  },
+  "help": {
+   "zh": "",
+   "en": ""
+  }
+ },
+ {
+  "key": "ocr",
+  "group": "text",
+  "kind": "bool",
+  "name": {
+   "zh": "PDF 可搜尋文字（OCR）",
+   "en": "Make text searchable (OCR)"
+  },
+  "help": {
+   "zh": "全部在您的裝置上處理。",
+   "en": "Runs entirely on your own device."
+  }
+ },
+ {
+  "key": "ocr_languages",
+  "group": "text",
+  "kind": "multi",
+  "name": {
+   "zh": "文件使用的語言",
+   "en": "Languages in your documents"
+  },
+  "help": {
+   "zh": "取消不需要的語言，OCR 會較快、較準確。",
+   "en": "Untick the ones you do not need for faster and more accurate OCR."
+  },
+  "choices": [
+   {
+    "value": "繁體中文",
+    "zh": "繁體中文",
+    "en": "繁體中文"
+   },
+   {
+    "value": "简体中文",
+    "zh": "简体中文",
+    "en": "简体中文"
+   },
+   {
+    "value": "English",
+    "zh": "English",
+    "en": "English"
+   },
+   {
+    "value": "日本語",
+    "zh": "日本語",
+    "en": "日本語"
+   },
+   {
+    "value": "한국어",
+    "zh": "한국어",
+    "en": "한국어"
+   }
+  ]
+ },
+ {
+  "key": "more_ocr_languages",
+  "group": "text",
+  "kind": "multi",
+  "name": {
+   "zh": "其他語言",
+   "en": "More languages"
+  },
+  "help": {
+   "zh": "",
+   "en": ""
+  },
+  "choices": [
+   {
+    "value": "Deutsch",
+    "zh": "Deutsch",
+    "en": "Deutsch"
+   },
+   {
+    "value": "Français",
+    "zh": "Français",
+    "en": "Français"
+   },
+   {
+    "value": "Español",
+    "zh": "Español",
+    "en": "Español"
+   },
+   {
+    "value": "Italiano",
+    "zh": "Italiano",
+    "en": "Italiano"
+   },
+   {
+    "value": "Português",
+    "zh": "Português",
+    "en": "Português"
+   },
+   {
+    "value": "Nederlands",
+    "zh": "Nederlands",
+    "en": "Nederlands"
+   }
+  ]
+ },
+ {
+  "key": "keep_originals_days",
+  "group": "other",
+  "kind": "number",
+  "name": {
+   "zh": "原始檔案保留日數",
+   "en": "Days to keep originals"
+  },
+  "help": {
+   "zh": "未經處理的原始檔案存放在 Home Assistant，以備不時之需。雙面彩色每張紙約佔 6 MB。",
+   "en": "Unprocessed scans stay in Home Assistant as a safety copy. A sheet in color on both sides takes about 6 MB."
+  },
+  "min": 1,
+  "max": 365,
+  "step": 1
+ },
+ {
+  "key": "notify_service",
+  "group": "other",
+  "kind": "notify",
+  "name": {
+   "zh": "出錯時通知",
+   "en": "Notify about problems"
+  },
+  "help": {
+   "zh": "通知會在 Home Assistant 顯示，或傳送至您選擇的手機。",
+   "en": "Shown in Home Assistant, or sent to the phone you choose."
+  }
+ },
+ {
+  "key": "log_language",
+  "group": "other",
+  "kind": "choice",
+  "name": {
+   "zh": "記錄語言",
+   "en": "Log language"
+  },
+  "help": {
+   "zh": "",
+   "en": ""
+  },
+  "choices": [
+   {
+    "value": "auto",
+    "zh": "跟隨 Home Assistant",
+    "en": "Same as Home Assistant"
+   },
+   {
+    "value": "English",
+    "zh": "English",
+    "en": "English"
+   },
+   {
+    "value": "繁體中文",
+    "zh": "繁體中文",
+    "en": "繁體中文"
+   }
+  ]
+ },
+ {
+  "key": "test_mode",
+  "group": "other",
+  "kind": "bool",
+  "name": {
+   "zh": "測試模式",
+   "en": "Test mode"
+  },
+  "help": {
+   "zh": "按下按鈕只會寫入記錄，不會掃描。平時請關閉。",
+   "en": "Button presses are only logged, nothing is scanned. Normally off."
+  }
+ }
+]

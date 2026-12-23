@@ -1,31 +1,22 @@
 """Page in the Home Assistant sidebar. Home Assistant handles the sign-in (ingress)."""
 from __future__ import annotations
 
-import ipaddress
 import json
 import logging
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from finder import AUTO, find_storage
+from finder import find_storage
+from settings import FIELDS, problems
 
 INGRESS = "172.30.32.2"  # only Home Assistant's own proxy may connect
 PAGE = Path(__file__).with_name("page.html")
 log = logging.getLogger("web")
 
 
-def valid_choice(scanner: str, folder: str, storages: list[str], current: str) -> bool:
-    if scanner not in AUTO:
-        try:
-            ipaddress.IPv4Address(scanner)
-        except ValueError:
-            return False
-    return folder in AUTO or folder in storages or folder == current
-
-
-def serve(state, opt: dict, search, apply, port: int = 8099, allowed: str = INGRESS):
-    """search() -> list of scanner addresses. apply(changes) saves settings and restarts."""
+def serve(state, ha, port: int = 8099, allowed: str = INGRESS):
+    """ha provides search(), options(), phones(), save(options) and restart()."""
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body: bytes, kind: str = "application/json", code: int = 200) -> None:
@@ -53,10 +44,9 @@ def serve(state, opt: dict, search, apply, port: int = 8099, allowed: str = INGR
             if path == "":
                 self.reply(PAGE.read_bytes(), "text/html")
             elif path == "/api/status":
-                self.json({**state.snapshot(), "test_mode": opt["test_mode"],
-                           "language": opt["log_language"],
-                           "scanner_setting": opt["scanner_setting"],
-                           "folder_setting": opt["output_dir"],
+                self.json(state.snapshot())
+            elif path == "/api/settings":
+                self.json({"fields": FIELDS, "values": ha.options(), "phones": ha.phones(),
                            "storages": [f.name for f in find_storage()]})
             else:
                 self.json({"error": "not found"}, 404)
@@ -70,22 +60,28 @@ def serve(state, opt: dict, search, apply, port: int = 8099, allowed: str = INGR
                 return
             try:
                 size = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(size)) if 0 < size < 5000 else {}
+                body = json.loads(self.rfile.read(size)) if 0 < size < 20000 else {}
+                if not isinstance(body, dict):
+                    raise ValueError
             except ValueError:
                 self.json({"error": "bad json"}, 400)
                 return
             if self.path == "/api/search":
-                self.json({"found": search()})
+                self.json({"found": ha.search()})
             elif self.path == "/api/settings":
-                scanner = str(body.get("scanner_host", "auto")).strip()
-                folder = str(body.get("output_dir", "auto")).strip()
-                if not valid_choice(scanner, folder, [f.name for f in find_storage()],
-                                    opt["output_dir"]):
-                    self.json({"error": "invalid"}, 400)
+                current = ha.options()
+                bad = problems(body, current, [f.name for f in find_storage()])
+                if bad or not body:
+                    self.json({"error": "invalid", "fields": bad}, 400)
+                    return
+                try:
+                    ha.save({**current, **body})
+                except (OSError, KeyError) as exc:
+                    log.error("%s", exc)
+                    self.json({"error": "not saved"}, 502)
                     return
                 self.json({"ok": True})
-                threading.Thread(target=apply, daemon=True,
-                                 args=({"scanner_host": scanner, "output_dir": folder},)).start()
+                threading.Thread(target=ha.restart, daemon=True).start()
             else:
                 self.json({"error": "not found"}, 404)
 
