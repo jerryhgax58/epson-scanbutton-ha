@@ -1,0 +1,44 @@
+configuration:
+  scanner_host:
+    name: Scanner IP address
+    description: Give the scanner a fixed IP address in your router first, for example 192.168.1.50.
+  output_dir:
+    name: Where to save PDFs
+    description: For NAS storage added in Settings > System > Storage, this is /share/ plus the name you gave it.
+  test_mode:
+    name: Test mode
+    description: Button presses are only written to the log. Nothing is scanned. Normally off.
+  resolution:
+    name: Sharpness (dpi)
+    description: 300 suits documents. Use 600 for photos. Files get much larger.
+  scan_color:
+    name: Color
+    description: color, gray or black_white.
+  duplex:
+    name: Scan both sides
+  detect_stuck_pages:
+    name: Stop when two sheets stick together
+    description: Recommended. Stops the scan so that no page is missed. You then scan the whole stack again. Turn it off for envelopes, folded paper or pages with stickers.
+  ocr:
+    name: Make text searchable (OCR)
+  ocr_languages:
+    name: Languages in your documents
+    description: Choose only what you need. Each extra language makes OCR slower.
+  deskew:
+    name: Straighten crooked pages
+  rotate_pages:
+    name: Turn pages the right way up
+  skip_blank_pages:
+    name: Remove blank pages
+  blank_threshold:
+    name: Blank page limit (%)
+    description: A page with less dark area than this counts as blank. Lower it if a page with text was removed.
+  keep_originals_days:
+    name: Days to keep originals
+    description: Unprocessed scans stay on the Home Assistant disk for this long, then get deleted.
+  notify_service:
+    name: Phone notification
+    description: Which phone to tell about problems, for example mobile_app_my_phone. Leave empty to show them in Home Assistant only.
+  log_language:
+    name: Log language
+    description: auto follows the language of Home Assistant.

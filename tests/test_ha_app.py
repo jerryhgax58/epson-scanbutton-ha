@@ -1,0 +1,155 @@
+"""Tests for settings, texts, PDF processing and delivery. No scanner needed."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pikepdf
+import pytest
+import yaml
+from PIL import Image, ImageDraw, ImageFont
+
+APP = Path(__file__).parent.parent / "ds560_scan_to_nas"
+sys.path.insert(0, str(APP / "app"))
+import i18n  # noqa: E402
+import main  # noqa: E402
+import worker  # noqa: E402
+
+CONFIG = yaml.safe_load((APP / "config.yaml").read_text(encoding="utf-8"))
+LOG = "2026-01-02 10:00:00,123 INFO ds560.x: "
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+
+def page(text="", angle=0):
+    im = Image.new("RGB", (2550, 3300), (246, 244, 238))
+    draw = ImageDraw.Draw(im)
+    for i, line in enumerate(text.splitlines()):
+        draw.text((250, 300 + i * 120), line, font=ImageFont.truetype(FONT, 50), fill=(40, 40, 45))
+    return im.rotate(angle, fillcolor=(246, 244, 238), resample=Image.BICUBIC)
+
+
+def pdf(path, *pages):
+    pages[0].save(path, "PDF", save_all=True, append_images=pages[1:], resolution=300)
+
+
+@pytest.fixture
+def setup(tmp_path):
+    opt = {**CONFIG["options"], "output_dir": str(tmp_path / "nas"), "ocr_language": "eng"}
+    sent = []
+    i18n.set_language("English")
+    return worker.Worker(tmp_path / "data", opt, lambda *a: sent.append(a)), tmp_path / "nas", sent
+
+
+def test_every_setting_is_translated():
+    for lang in ("en", "zh-Hant"):
+        names = yaml.safe_load((APP / f"translations/{lang}.yaml").read_text(encoding="utf-8"))
+        assert set(names["configuration"]) == set(CONFIG["schema"])
+
+
+def test_choices_match_the_code():
+    def choices(schema):
+        return set(re.fullmatch(r"list\((.*)\)", schema)[1].split("|"))
+    assert choices(CONFIG["schema"]["ocr_languages"][0]) == set(main.LANGUAGES)
+    assert choices(CONFIG["schema"]["scan_color"]) == set(main.COLORS)
+
+
+def test_daemon_settings():
+    opt = {**CONFIG["options"], "scanner_host": " 192.0.2.5 "}
+    toml = tomllib.loads(main.daemon_toml(opt, Path("/data/inbox")))
+    assert toml["scanner"]["host"] == "192.0.2.5"
+    assert toml["scan"]["double_feed"] == 1
+    assert main.ocr_codes(["English", "繁體中文"]) == "chi_tra+eng"
+
+
+@pytest.mark.parametrize("lang", ["English", "繁體中文"])
+def test_log_texts(lang):
+    i18n.set_language(lang)
+    pressed, _ = i18n.translate(LOG + "Scan-Knopf gedrückt")
+    assert pressed.startswith("2026-01-02 10:00:00 ▶")
+    text, reason = i18n.translate(LOG + "Scan abgebrochen: Scanner meldet Fehler: ADF PJ")
+    assert "ADF PJ" in reason and reason in text and "Fehler" not in text
+    assert i18n.translate(LOG + "TRDT bestätigt nach 5.7 s") == (None, None)
+    assert i18n.translate('  File "x.py", line 1') == (None, None)
+    assert "Lock" not in i18n.translate("x.ProtocolError: Lock abgelehnt — belegt?")[0]
+
+
+def test_auto_language():
+    i18n.set_language("auto", "zh-Hant")
+    assert i18n.t("cause", "x") == "原因：x"
+    i18n.set_language("auto", "de")
+    assert i18n.t("cause", "x") == "Cause: x"
+
+
+def test_ocr_and_blank_pages_then_nas_returns(setup):
+    w, nas, _ = setup
+    text = "Invoice number 48213\nTotal amount payable 3,482.50\nPlease pay before October"
+    pdf(w.inbox / "scan_1.pdf", page(text, 1.2), page(), page("Signed by the tenant"))
+    w.step()
+    assert not nas.exists() and (w.outbox / "scan_1.pdf").exists()  # NAS off: keep, do not create
+    nas.mkdir()
+    w.step()
+    out = nas / "scan_1.pdf"
+    with pikepdf.open(out) as result:
+        assert len(result.pages) == 2
+    found = subprocess.run(["pdftotext", str(out), "-"], capture_output=True, text=True).stdout
+    assert "48213" in found and "tenant" in found
+    assert not list(w.outbox.iterdir()) and (w.originals / "scan_1.pdf").exists()
+
+
+def test_never_loses_a_scan(setup):
+    w, nas, sent = setup
+    nas.mkdir()
+    pdf(w.inbox / "scan_1.pdf", page())            # only blank pages
+    (w.inbox / "scan_2.pdf").write_bytes(b"bad")   # damaged
+    w.step()
+    assert (nas / "scan_1.pdf").exists() and (nas / "scan_2.pdf").read_bytes() == b"bad"
+    assert len(sent) == 1
+
+
+def test_no_overwrite_and_no_duplicates(setup):
+    w, nas, _ = setup
+    nas.mkdir()
+    (nas / "scan_1.pdf").write_bytes(b"old")
+    (w.outbox / "scan_1.pdf").write_bytes(b"new")
+    w.deliver_all()
+    assert (nas / "scan_1.pdf").read_bytes() == b"old"
+    assert (nas / "scan_1_2.pdf").read_bytes() == b"new"
+    shutil.copy(nas / "scan_1.pdf", w.outbox / "scan_1.pdf")
+    w.deliver_all()
+    assert len(list(nas.iterdir())) == 2 and not list(w.outbox.iterdir())
+
+
+def test_unmounted_nas_is_refused(tmp_path):
+    (tmp_path / "nas").mkdir()
+    with pytest.raises(OSError):
+        worker.check_target(tmp_path / "nas", tmp_path)
+
+
+def test_main_starts_and_stops(tmp_path):
+    """Runs main.py with a stand-in for the scan daemon."""
+    for name in ("main.py", "worker.py", "i18n.py"):
+        shutil.copy(APP / "app" / name, tmp_path)
+    (tmp_path / "ds560").mkdir()
+    (tmp_path / "ds560/__init__.py").touch()
+    (tmp_path / "ds560/daemon.py").write_text(
+        "import signal, sys, time, pathlib\n"
+        "signal.signal(15, lambda *_: (pathlib.Path('stopped').touch(), sys.exit()))\n"
+        "print('2026-01-02 10:00:00,123 INFO x: Scan-Knopf gedrückt', flush=True)\n"
+        "time.sleep(60)\n")
+    data = tmp_path / "data"
+    data.mkdir()
+    opt = {**CONFIG["options"], "scanner_host": "192.0.2.5", "output_dir": str(tmp_path),
+           "log_language": "English"}
+    (data / "options.json").write_text(json.dumps(opt))
+    proc = subprocess.Popen([sys.executable, str(tmp_path / "main.py")], text=True,
+                            stdout=subprocess.PIPE, env={"DATA_DIR": str(data), "PATH": "/usr/bin:/bin",
+                                                         "PYTHONUTF8": "1"})
+    for line in proc.stdout:
+        if "Button pressed" in line:
+            break
+    proc.terminate()
+    assert proc.wait(12) == 0
+    assert (tmp_path / "stopped").exists()

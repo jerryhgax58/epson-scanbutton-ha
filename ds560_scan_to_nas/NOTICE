@@ -1,0 +1,13 @@
+DS-560 Scan to NAS, a Home Assistant app
+
+This is a fork of epson-scanbutton
+(https://github.com/bogdanskistefan/epson-scanbutton)
+by Stefan Bogdanski, licensed under the Apache License 2.0.
+
+Changes: added the Home Assistant app in ds560_scan_to_nas, its tests and
+documentation. The original README moved to docs/daemon.md. The original Docker
+publishing workflow was removed. The original program is unchanged;
+ds560_scan_to_nas/app/ds560 is a copy of src/ds560 from commit 992ece0.
+
+Not affiliated with or endorsed by Seiko Epson or Home Assistant. "Epson" is a
+trademark of Seiko Epson Corporation and only names the compatible hardware.

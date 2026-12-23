@@ -1,152 +1,68 @@
-# epson-scanbutton
+# DS-560 Scan to NAS
 
-Use the **scan button of an Epson DS-560 over Wi-Fi on Linux** — no Windows,
-no Epson Scan. A small daemon keeps a session with the scanner open, waits for
-the button, scans duplex and writes one PDF per stack into a folder, for
-example the consume folder of [Paperless-ngx](https://docs.paperless-ngx.com/).
+[香港中文說明](README.zh-HK.md)
 
-SANE can scan from this scanner, but nothing on Linux reacts to its button over
-the network: the scanner delivers the button press as a push message on its
-network session. This project implements that protocol.
+A Home Assistant app for the Epson DS-560 document scanner. Press the button on
+the scanner and a searchable PDF appears on your NAS. No computer has to be on.
 
-## Features
+Epson's own software only reacts to the button over Wi-Fi while Epson Scan is
+open on a computer. This app takes over that job.
 
-- Button press → duplex scan → one PDF (JPEGs from the scanner embedded
-  losslessly, no re-encoding)
-- Always on: keepalive, automatic reconnect with backoff, clean shutdown on
-  SIGTERM
-- Finds the scanner by its MAC address when its DHCP address changes
-- Scan settings (resolution, colour, duplex, JPEG quality, double-feed
-  detection) in a plain TOML file
-- Pure Python ≥ 3.11, no dependencies
+## What it does
 
-What the scanner cannot do itself — OCR, blank page removal, deskew — is left
-to the document system downstream (Paperless-ngx does OCR and deskew).
+- Reacts to the scanner button over Wi-Fi
+- Scans both sides and removes blank pages
+- Straightens pages and turns them the right way up
+- Adds searchable text (OCR) in 11 languages, all on your own device
+- Holds on to scans while the NAS is off and saves them later
+- Tells you in Home Assistant or on your phone when something goes wrong
 
-## Status
+## What you need
 
-Tested with an **Epson DS-560** (firmware `IPL 1.00 / ADF 1.05`). Other Epson
-network document scanners with ESC/I-2 (e.g. DS-570W, DS-770, DS-780N) may
-speak the same protocol — not tested. Reports are welcome.
+- An Epson DS-560 on Wi-Fi, with a fixed IP address
+- Home Assistant OS on a 64-bit machine (amd64 or aarch64)
+- A NAS or shared folder
 
-Not yet done: retry/spool when the target folder is unreachable. Blank pages
-are removed downstream (see [Paperless-ngx: blank pages](#paperless-ngx-blank-pages)).
+Other Epson models are untested.
 
-## Setup
+## Install
 
-```bash
-git clone https://github.com/bogdanskistefan/epson-scanbutton.git
-cd epson-scanbutton
-python3 -m venv .venv
-.venv/bin/pip install -e .
-cp config.example.toml config.toml   # set MAC + subnet (or a fixed host) and output_dir
-.venv/bin/ds560d --config config.toml
-```
+[![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjerryhgax58%2Fepson-scanbutton-ha)
 
-Close Epson Scan on all other computers: the scanner reports the button only to
-the client that holds its session.
+1. Press the button above, or add this repository's address in
+   **Settings > Apps > App store > menu > Repositories**.
+2. Install **DS-560 Scan to NAS**. Home Assistant builds it on your machine, so this takes a while.
+3. Follow the steps on the app's **Documentation** tab.
 
-Load paper **face down, top edge first**.
+## Limits
 
-Check connectivity without scanning:
-
-```bash
-.venv/bin/python tools/probe.py <scanner-ip>
-```
-
-### Running as a service
-
-`systemd/ds560d.service` is a template; fill in the placeholders and install
-it as a system or user unit.
-
-### Running in Docker
-
-An image is built on every push to `main`:
-`ghcr.io/bogdanskistefan/epson-scanbutton:latest`. It reads
-`/config/config.toml`; mount the target folder at the path `output_dir` names.
-
-```bash
-docker run -d --name ds560d --restart unless-stopped \
-  --network host \
-  --user 99:100 \
-  -v /etc/localtime:/etc/localtime:ro \
-  -v /path/to/ds560d/config.toml:/config/config.toml:ro \
-  -v /path/to/paperless/consume:/consume \
-  ghcr.io/bogdanskistefan/epson-scanbutton:latest
-```
-
-with `output_dir = "/consume"` in the config. Scanner discovery by MAC needs
-`--network host`; with a fixed `host` in the config, bridge networking works.
-`--user` should match the owner of the target folder (`99:100` on Unraid);
-the `/etc/localtime` mount makes file names use local time instead of UTC.
-Run only one instance: the scanner reports the button only to the client that
-holds its session.
-
-## Configuration
-
-See [`config.example.toml`](config.example.toml). The `[scan]` values are
-checked against what the scanner supports (`CAPA`).
-
-## Paperless-ngx: blank pages
-
-The scanner cannot skip blank pages, and Paperless-ngx has no built-in option
-for it. [`contrib/paperless/remove-blank-pages.sh`](contrib/paperless/remove-blank-pages.sh)
-is a pre-consume script based on the blank-page example in the
-[Paperless-ngx wiki](https://github.com/paperless-ngx/paperless-ngx/wiki/Pre-Consume-Script-Examples).
-It decides on black coverage only: Ghostscript's `ink_cov` counts the paper
-tone of a colour scan as cyan/magenta/yellow, so the wiki's CMYK sum does not
-separate blank from printed pages. It only touches files written by the daemon
-(`scan_*.pdf`) and never removes all pages.
-
-```
-PAPERLESS_PRE_CONSUME_SCRIPT=/usr/src/paperless/data/scripts/remove-blank-pages.sh
-BLANK_PAGE_MAX_K=0.2   # optional; percent black below which a page counts as blank
-```
-
-When you split documents with PATCH T sheets, print the sheet on both sides:
-Paperless then removes both sides (see "Interaction with document splitting"
-in the Paperless-ngx docs).
-
-## How it works
-
-```
-ds560d ──TCP 1865──▶ DS-560
-  lock session, keepalive every 60 s
-  ◀── 0x9000/01 (button)
-  PARA → TRDT → IMG … → JPEG pages → PDF → output_dir
-```
-
-The protocol is documented in [`docs/protocol.md`](docs/protocol.md).
-
-| Module | Purpose |
-|---|---|
-| `daemon.py` | main loop, reconnect, backoff |
-| `discovery.py` | find the scanner IP via ARP |
-| `session.py` | one connection: handshake, keepalive, button |
-| `link.py` | frame I/O, ESC/I-2 transactions |
-| `protocol.py` | wire format constants and encoding |
-| `scan.py` | scan sequence, JPEG fix-ups |
-| `pdf.py` | minimal PDF writer |
-| `config.py` | config loading and validation |
+- A paper jam, or two sheets stuck together, cancels the whole stack.
+- Pages keep the full feeder width, so receipts have wide margins.
+- Only one program can use the scanner. Quit Epson Scan 2 everywhere.
+- Tested by the maintainer with one scanner. Check your first scans before you throw paper away.
 
 ## Development
 
-```bash
-.venv/bin/pip install pytest pillow ruff
-.venv/bin/pytest
-.venv/bin/ruff check src tests tools
-```
+- `ds560_scan_to_nas/` is the Home Assistant app.
+- `src/ds560/` is the original program. `ds560_scan_to_nas/app/ds560/` must stay an exact copy,
+  because Home Assistant builds from the app folder only.
 
-The tests replay byte sequences and scan flows taken from real captures.
+## Privacy and security
 
-## Disclaimer
+- Scans never leave your network. The app talks to the scanner, your storage and Home Assistant only.
+- Untouched originals stay on the Home Assistant disk, unencrypted, for 30 days. You can change that.
+  They are left out of Home Assistant backups.
+- The scanner's own network protocol has no password or encryption. Keep it on a network you trust.
+- Do not post real scans in bug reports.
 
-Not affiliated with or endorsed by Seiko Epson. "Epson" is a trademark of Seiko
-Epson Corporation and is used here only to name the hardware this works with.
-The protocol was documented by observing the network traffic between the
-scanner and its vendor software, for interoperability. No Epson software,
-firmware or code is included.
+## Credits
 
-## License
+This is a fork of
+[epson-scanbutton](https://github.com/bogdanskistefan/epson-scanbutton) by Stefan Bogdanski,
+who worked out how to talk to the scanner. His program runs unchanged inside this app and also works
+without Home Assistant, see [docs/daemon.md](docs/daemon.md).
+OCR is done by [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) and
+[Tesseract](https://github.com/tesseract-ocr/tesseract).
 
-[Apache License 2.0](LICENSE)
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
+Not affiliated with Seiko Epson.

@@ -1,0 +1,51 @@
+name: DS-560 Scan to NAS
+version: "0.3.0"
+slug: ds560_scan_to_nas
+description: Press the button on an Epson DS-560 and get a searchable PDF on your NAS
+url: https://github.com/jerryhgax58/epson-scanbutton-ha
+arch:
+  - aarch64
+  - amd64
+homeassistant_api: true
+map:
+  - type: share
+    read_only: false
+backup_exclude:
+  - "*/inbox/*"
+  - "*/outbox/*"
+  - "*/originals/*"
+options:
+  scanner_host: null
+  output_dir: null
+  test_mode: false
+  resolution: "300"
+  scan_color: color
+  duplex: true
+  detect_stuck_pages: true
+  ocr: true
+  ocr_languages:
+    - English
+  deskew: true
+  rotate_pages: true
+  skip_blank_pages: true
+  blank_threshold: 0.02
+  keep_originals_days: 30
+  log_language: auto
+schema:
+  scanner_host: str
+  output_dir: str
+  test_mode: bool
+  resolution: list(300|600)
+  scan_color: list(color|gray|black_white)
+  duplex: bool
+  detect_stuck_pages: bool
+  ocr: bool
+  ocr_languages:
+    - list(English|繁體中文|简体中文|日本語|한국어|Deutsch|Français|Español|Italiano|Português|Nederlands)
+  deskew: bool
+  rotate_pages: bool
+  skip_blank_pages: bool
+  blank_threshold: float(0,5)
+  keep_originals_days: int(1,365)
+  notify_service: match(^[a-z0-9_]+$)?
+  log_language: list(auto|English|繁體中文)

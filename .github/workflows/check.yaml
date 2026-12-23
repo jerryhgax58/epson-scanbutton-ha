@@ -1,0 +1,33 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: frenck/action-addon-linter@v2.21
+        with:
+          path: ./ds560_scan_to_nas
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundled scan program matches the original
+        run: diff -r src/ds560 ds560_scan_to_nas/app/ds560
+      - name: Build the app
+        run: docker build -t app ds560_scan_to_nas
+      - name: Test inside the app image
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo app sh -c '
+            apt-get update -qq &&
+            apt-get install -y -qq python3-pytest python3-yaml poppler-utils fonts-dejavu-core >/dev/null &&
+            python3 -m pytest -q -p no:cacheprovider tests/test_ha_app.py'
