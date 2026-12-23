@@ -160,3 +160,11 @@ def test_app_page_has_instructions():
     readme = (APP / "README.md").read_text(encoding="utf-8")
     assert "### Set up" in readme and "## 設定" in readme
     assert (APP / "DOCS.md").read_text(encoding="utf-8") == readme
+
+
+def test_settings_show_both_languages():
+    files = [(APP / f"translations/{lang}.yaml").read_text(encoding="utf-8") for lang in ("en", "zh-Hant")]
+    assert files[0] == files[1]
+    for text in yaml.safe_load(files[0])["configuration"].values():
+        for part in (text["name"], text["description"]):
+            assert re.search("[一-龥]", part) and re.search("[A-Za-z]{3}", part)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6
+
+- Every setting is explained in Chinese and English
+- How to find the scanner IP address and connect it to Wi-Fi
+
 ## 0.3.5
 
 - Explain how many sheets fit in one scan

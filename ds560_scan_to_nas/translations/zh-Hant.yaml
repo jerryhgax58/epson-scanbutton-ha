@@ -1,44 +1,50 @@
+# Both languages are shown on purpose. Keep en.yaml and zh-Hant.yaml identical.
 configuration:
   scanner_host:
-    name: 掃描器的 IP 地址
-    description: 請先在路由器為掃描器設定固定 IP，例如 192.168.1.50。
+    name: 掃描器 IP 地址 Scanner IP address
+    description: 掃描器在家中網絡的地址，例如 192.168.1.50。請在路由器的裝置清單尋找 DS-560 或 EPSON，並設定固定 IP，以免地址日後改變。 The scanner's address on your home network, for example 192.168.1.50. Look for DS-560 or EPSON in your router's device list, and give it a fixed IP so the address never changes.
   output_dir:
-    name: PDF 儲存位置
-    description: 在「設定 > 系統 > 儲存空間」加入 NAS 後，位置便是 /share/ 加上您為它取的名稱。
+    name: PDF 儲存位置 Where to save PDFs
+    description: 先在「設定 > 系統 > 儲存空間」加入 NAS，用途選「分享」。如名稱是 scans，這裏便填 /share/scans。 First add your NAS in Settings > System > Storage with usage Share. If you named it scans, enter /share/scans here.
   test_mode:
-    name: 測試模式
-    description: 開啟後，按下按鈕只會寫入記錄，不會掃描。平時請關閉。
+    name: 測試模式 Test mode
+    description: 首次設定時開啟：按下按鈕只會寫入記錄，不會掃描。確認有反應後請關閉。 Turn on for the first setup. Button presses are only logged, nothing is scanned. Turn off once the button works.
   resolution:
-    name: 清晰度（dpi）
-    description: 一般文件選 300。相片才需要 600，檔案會大很多，每次建議不超過 20 張紙。
+    name: 清晰度（dpi） Sharpness (dpi)
+    description: 一般文件選 300。相片才需要 600，檔案會大很多，每次建議不超過 20 張紙。 300 suits documents. Use 600 for photos only. Files get much larger, so scan at most about 20 sheets at a time.
   scan_color:
-    name: 顏色
-    description: color 是彩色，gray 是灰階，black_white 是黑白。
+    name: 顏色 Color
+    description: color 是彩色，gray 是灰階，black_white 是黑白。 color, gray or black_white. If unsure, keep color.
   duplex:
-    name: 雙面掃描
+    name: 雙面掃描 Scan both sides
+    description: 建議開啟。空白的背面可由「自動跳過空白頁」處理。 Recommended. Skip blank pages takes care of empty back sides.
   detect_stuck_pages:
-    name: 兩張紙黏在一起時停止
-    description: 建議開啟。掃描會立即停止，以免漏頁，之後須重新掃描整疊文件。掃描信封、摺疊的紙張或有貼紙的文件時才需要關閉。
+    name: 兩張紙黏在一起時停止 Stop when two sheets stick together
+    description: 建議開啟，以免漏頁。停止後須重新掃描整疊文件。掃描信封、摺疊的紙張或有貼紙的文件時才關閉。 Recommended, so that no page is missed. You then scan the whole stack again. Turn off only for envelopes, folded paper or pages with stickers.
   ocr:
-    name: PDF 可搜尋文字（OCR）
+    name: PDF 可搜尋文字（OCR） Make text searchable (OCR)
+    description: 開啟後，可在 PDF 內搜尋及複製文字。全部在您的裝置上處理。 Lets you search and copy text in the PDF. Runs entirely on your own device.
   ocr_languages:
-    name: 文件使用的語言
-    description: 只選擇需要的語言。語言越多，OCR 越慢。
+    name: 文件使用的語言 Languages in your documents
+    description: 可選多項。只選需要的語言，語言越多，OCR 越慢。 Choose one or more. Pick only what you need, as each language makes OCR slower.
   deskew:
-    name: 自動校正傾斜頁面
+    name: 自動校正傾斜頁面 Straighten crooked pages
+    description: 紙張進紙時歪了，會自動拉直。 Fixes pages that went through the feeder at an angle.
   rotate_pages:
-    name: 自動轉正頁面方向
+    name: 自動轉正頁面方向 Turn pages the right way up
+    description: 上下倒轉或橫放的頁面，會自動轉正。 Fixes pages that are upside down or sideways.
   skip_blank_pages:
-    name: 自動跳過空白頁
+    name: 自動跳過空白頁 Skip blank pages
+    description: 空白頁不會放入 PDF。如整份文件都是空白，則會全部保留。 Blank pages are left out of the PDF. If every page is blank, all are kept.
   blank_threshold:
-    name: 空白頁標準（%）
-    description: 深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被跳過，請調低數值。
+    name: 空白頁標準（%） Blank page limit (%)
+    description: 一般無須更改。深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被跳過，請調低數值。 Usually no need to change. A page with less dark area than this counts as blank. Lower it if a page with text was skipped.
   keep_originals_days:
-    name: 原始檔案保留日數
-    description: 未經處理的原始檔案會存放在 Home Assistant，到期後自動刪除。
+    name: 原始檔案保留日數 Days to keep originals
+    description: 未經處理的原始檔案會存放在 Home Assistant，以備不時之需，到期後自動刪除。 Unprocessed scans stay in Home Assistant as a safety copy, then get deleted.
   notify_service:
-    name: 手機通知
-    description: 出現問題時通知哪一部手機，例如 mobile_app_my_phone。留空則只在 Home Assistant 顯示。
+    name: 手機通知 Phone notification
+    description: 選填。填寫接收錯誤通知的手機，例如 mobile_app_my_phone。可在「開發工具 > 動作」搜尋 notify.mobile_app 找到名稱，只填 notify. 之後的部分。留空則只在 Home Assistant 顯示。 Optional. The phone that gets error messages, for example mobile_app_my_phone. To find the name, search for notify.mobile_app in Developer tools > Actions and enter the part after notify. Leave empty to show errors in Home Assistant only.
   log_language:
-    name: 記錄語言
-    description: auto 會跟隨 Home Assistant 的語言。
+    name: 記錄語言 Log language
+    description: auto 會跟隨 Home Assistant 的語言。 auto follows the language of Home Assistant.
