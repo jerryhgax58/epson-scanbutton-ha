@@ -13,7 +13,7 @@
 ## 功能
 
 - 透過 Wi-Fi 接收掃描器的按鈕訊號
-- 雙面掃描，自動移除空白頁
+- 雙面掃描，自動跳過空白頁
 - 自動校正傾斜及轉正頁面
 - OCR 支援 11 種語言，全部在您自己的裝置上處理
 - NAS 關機時仍可掃描，恢復後自動補存
@@ -37,6 +37,7 @@
 
 ## 限制
 
+- 進紙器每次最多放 50 張普通紙，紙張較厚時須減少。使用 600 dpi 時，建議每次不超過 20 張。
 - 卡紙或兩張紙黏在一起時，整疊文件須重新掃描。
 - 頁面會保留進紙器的完整闊度，因此單據等細小文件會有較闊的白邊。
 - 掃描器同一時間只能連接一個程式，請關閉所有電腦上的 Epson Scan 2。
@@ -76,7 +77,7 @@ open on a computer. This app takes over that job.
 ### What it does
 
 - Reacts to the scanner button over Wi-Fi
-- Scans both sides and removes blank pages
+- Scans both sides and skips blank pages
 - Straightens pages and turns them the right way up
 - Adds searchable text (OCR) in 11 languages, all on your own device
 - Holds on to scans while the NAS is off and saves them later
@@ -101,6 +102,7 @@ Other Epson models are untested.
 
 ### Limits
 
+- The feeder holds up to 50 sheets of plain paper, fewer if the paper is thick. At 600 dpi, scan at most about 20 sheets at a time.
 - A paper jam, or two sheets stuck together, cancels the whole stack.
 - Pages keep the full feeder width, so receipts have wide margins.
 - Only one program can use the scanner. Quit Epson Scan 2 everywhere.

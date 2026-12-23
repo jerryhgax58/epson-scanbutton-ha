@@ -10,7 +10,7 @@ configuration:
     description: 開啟後，按下按鈕只會寫入記錄，不會掃描。平時請關閉。
   resolution:
     name: 清晰度（dpi）
-    description: 一般文件選 300。相片才需要 600，檔案會大很多。
+    description: 一般文件選 300。相片才需要 600，檔案會大很多，每次建議不超過 20 張紙。
   scan_color:
     name: 顏色
     description: color 是彩色，gray 是灰階，black_white 是黑白。
@@ -29,10 +29,10 @@ configuration:
   rotate_pages:
     name: 自動轉正頁面方向
   skip_blank_pages:
-    name: 自動移除空白頁
+    name: 自動跳過空白頁
   blank_threshold:
     name: 空白頁標準（%）
-    description: 深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被移除，請調低數值。
+    description: 深色部分低於此數值的頁面會視為空白頁。如有文字的頁面被跳過，請調低數值。
   keep_originals_days:
     name: 原始檔案保留日數
     description: 未經處理的原始檔案會存放在 Home Assistant，到期後自動刪除。

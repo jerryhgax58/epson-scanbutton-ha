@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- Explain how many sheets fit in one scan
+- Clearer wording for blank pages
+
 ## 0.3.4
 
 - Instructions show Chinese first, then English

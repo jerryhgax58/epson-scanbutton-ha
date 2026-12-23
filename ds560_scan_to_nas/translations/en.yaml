@@ -10,7 +10,7 @@ configuration:
     description: Button presses are only written to the log. Nothing is scanned. Normally off.
   resolution:
     name: Sharpness (dpi)
-    description: 300 suits documents. Use 600 for photos. Files get much larger.
+    description: 300 suits documents. Use 600 for photos. Files get much larger, so scan at most about 20 sheets at a time.
   scan_color:
     name: Color
     description: color, gray or black_white.
@@ -29,10 +29,10 @@ configuration:
   rotate_pages:
     name: Turn pages the right way up
   skip_blank_pages:
-    name: Remove blank pages
+    name: Skip blank pages
   blank_threshold:
     name: Blank page limit (%)
-    description: A page with less dark area than this counts as blank. Lower it if a page with text was removed.
+    description: A page with less dark area than this counts as blank. Lower it if a page with text was skipped.
   keep_originals_days:
     name: Days to keep originals
     description: Unprocessed scans stay on the Home Assistant disk for this long, then get deleted.

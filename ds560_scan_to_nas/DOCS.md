@@ -18,6 +18,8 @@
 ## 日常使用
 
 - 文字面向下，頁頂先進紙，然後按下按鈕。
+- 每次最多放 50 張普通紙，紙張較厚時須減少。超過 50 張請分批掃描，每批會存成一個 PDF。
+- 使用 600 dpi 時，建議每次不超過 20 張。
 - NAS 關機時仍可掃描，恢復後會自動補存。
 - 即使 OCR 失敗，PDF 仍會儲存，只是無法搜尋文字。
 - 卡紙或兩張紙黏在一起時，須重新掃描整疊文件。
@@ -57,6 +59,8 @@ Press the button on the scanner. A searchable PDF appears in your folder.
 ### Everyday use
 
 - Load paper face down, top edge first. Then press the button.
+- Load up to 50 sheets of plain paper, fewer if the paper is thick. Scan larger stacks in batches. Each batch becomes one PDF.
+- At 600 dpi, scan at most about 20 sheets at a time.
 - If the NAS is off, scans wait here and are saved later.
 - If OCR fails, the scan is still saved, without searchable text.
 - After a paper jam or two sheets stuck together, scan the whole stack again.
